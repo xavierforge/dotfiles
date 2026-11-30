@@ -77,15 +77,26 @@ o.bind("SUPER + BRACKETRIGHT", "Focus on next monitor", hl.dsp.focus({ monitor =
 -- Omarchy 預設的 SUPER + SHIFT + CTRL + 方向鍵保留不動。
 -- Move the window to another monitor: the same [ / ] keys plus SHIFT (plain to
 -- focus, SHIFT to move). Omarchy's default SUPER + SHIFT + CTRL + arrows stay.
-o.bind("SUPER + SHIFT + BRACKETLEFT", "Move window to previous monitor", o.workspaces.move_window_to_monitor("-1"))
-o.bind("SUPER + SHIFT + BRACKETRIGHT", "Move window to next monitor", o.workspaces.move_window_to_monitor("+1"))
+-- 舊版 Omarchy 沒有 o.workspaces，少了它整個檔案會在這裡中斷，所以退回 Hyprland
+-- 原生的搬動。
+-- Older Omarchy has no o.workspaces, and without it this whole file stops
+-- loading here, so fall back to Hyprland's plain move.
+local move_window_to_monitor = o.workspaces and o.workspaces.move_window_to_monitor
+  or function(monitor)
+    return hl.dsp.window.move({ monitor = monitor })
+  end
+
+o.bind("SUPER + SHIFT + BRACKETLEFT", "Move window to previous monitor", move_window_to_monitor("-1"))
+o.bind("SUPER + SHIFT + BRACKETRIGHT", "Move window to next monitor", move_window_to_monitor("+1"))
 
 -- 螢幕縮放快捷鍵太容易誤觸（一按就從 2x 跳到 4x），移除；縮放改從 Display 面板
 -- （SUPER + CTRL + D）調整。按鍵名稱跟著鍵盤配置走，所以沿用 Omarchy 的 keyboard.key。
 -- The monitor scaling keys are too easy to hit by accident, so drop them;
 -- scaling stays available in the Display panel (SUPER + CTRL + D). The key
--- name follows the keyboard layout, hence Omarchy's keyboard.key.
-local slash = require("default.hypr.keyboard").key("SLASH")
+-- name follows the keyboard layout, hence Omarchy's keyboard.key (missing on
+-- older Omarchy, which always binds plain SLASH).
+local keyboard = require("default.hypr.keyboard")
+local slash = keyboard.key and keyboard.key("SLASH") or "SLASH"
 hl.unbind("SUPER + " .. slash)
 hl.unbind("SUPER + ALT + " .. slash)
 
