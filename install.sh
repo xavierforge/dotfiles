@@ -637,6 +637,19 @@ if [ -n "$HERDR_APP_KEYMAP" ]; then
     ln -sfn "$HERDR_APP_KEYS_SRC" "$HERDR_APP_KEYS_LINK"
     ok "Herdr desktop app keymap linked (keys.$HERDR_APP_KEYMAP.json)"
   fi
+
+  # 目前顯示哪個版面記在 app 自己寫的 shared.json 裡。只在這個檔案還不存在時（app 還沒
+  # 開過）寫入 glass，新機器才會直接用透明版面；已經有的檔案不動，免得蓋掉 app 的狀態
+  # 或使用者自己切回去的選擇。
+  # The shown layout lives in shared.json, which the app writes. Seed it with
+  # glass only while the file does not exist yet (the app has never run), so a
+  # new machine starts on the transparent layout; an existing file is left
+  # alone, since it holds the app's state and whatever layout the user chose.
+  HERDR_APP_SHARED="$HOME/.config/herdr-app/shared.json"
+  if [ ! -e "$HERDR_APP_SHARED" ] && [ ! -L "$HERDR_APP_SHARED" ]; then
+    printf '{"layout":"glass"}\n' > "$HERDR_APP_SHARED"
+    ok "Herdr desktop app starts on the glass layout"
+  fi
 fi
 
 # 舊版目錄結構與忽略清單在 ~/.config 頂層留下的連結。stow 現在不會再建立它們，

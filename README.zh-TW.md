@@ -308,7 +308,8 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
 - `mods/prefix/`：prefix 的提示列。按 `Ctrl + S` 再按一個鍵（`|` 和 `_` 切分、
   `c` 新分頁、`1` 到 `9` 選 space、`r` 調整大小模式等）。要改鍵位就編輯 `main.js`
   最上面的 `BINDINGS` 表。
-- `layouts/glass.json`：預設版面的複本，背景 80% 不透明。在 Linux 用 `Ctrl + Shift + L`、
+- `layouts/glass.json`：預設版面的複本，背景 80% 不透明。App 還沒開過的機器上，
+  `install.sh` 會把它設成起始版面；其他情況在 Linux 用 `Ctrl + Shift + L`、
   在 macOS 用 `Cmd + Shift + L` 切換過去。顏色是寫死的色碼，換主題後要自己改檔案裡的 `colors`。
 
 `~/.config/herdr-app/` 裡其餘的檔案都是 App 自己寫的，不進這個 repo。手動改過

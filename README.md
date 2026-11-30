@@ -351,8 +351,9 @@ input devices; the `[ydotool]` reminder gives the command
   `_` split, `c` new tab, `1` to `9` pick a space, `r` resize mode, ...).
   Edit the `BINDINGS` table at the top of `main.js` to change them.
 - `layouts/glass.json`: a copy of the default layout with an 80% opaque
-  background. Switch to it with `Ctrl + Shift + L` on Linux and `Cmd + Shift + L` on
-  macOS. Its colours are fixed
+  background. `install.sh` makes it the starting layout on a machine where the
+  app has never run; anywhere else switch to it with `Ctrl + Shift + L` on
+  Linux and `Cmd + Shift + L` on macOS. Its colours are fixed
   hex values, so adjust `colors` in the file after changing theme.
 
 Everything else in `~/.config/herdr-app/` is written by the app and stays
