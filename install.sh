@@ -491,10 +491,21 @@ case "$MUX" in
   herdr) STOW_IGNORE=(--ignore='^tmux$')  ;;
   tmux)  STOW_IGNORE=(--ignore='^herdr$') ;;
 esac
-# 不是 Omarchy 就連 hypr/、fcitx5/ 一起跳過（見上方 IS_OMARCHY）。
-# Skip hypr/ and fcitx5/ as well unless this is Omarchy (see IS_OMARCHY above).
+# 不是 Omarchy 就連 hypr/、fcitx5/、herdr-app/ 一起跳過（見上方 IS_OMARCHY）。
+# herdr-app/keys.json 是 Linux 鍵位（Ctrl+Shift），在 macOS 上不適用。
+# Skip hypr/, fcitx5/ and herdr-app/ as well unless this is Omarchy (see
+# IS_OMARCHY above). herdr-app/keys.json holds the Linux keymap (Ctrl+Shift),
+# which is wrong on macOS.
 if [ "$IS_OMARCHY" = no ]; then
-  STOW_IGNORE+=(--ignore='^hypr$' --ignore='^fcitx5$')
+  STOW_IGNORE+=(--ignore='^hypr$' --ignore='^fcitx5$' --ignore='^herdr-app$')
+fi
+# Herdr 桌面版會把執行期檔案寫進 ~/.config/herdr-app（每個 mod 資料夾裡也會）。
+# 先建好真實目錄，stow 才會逐檔連結，而不是把整個目錄連進 repo。
+# The Herdr desktop app writes runtime files into ~/.config/herdr-app (and
+# into every mod folder). Create the real directories first so stow links
+# file by file instead of folding a whole directory into this repo.
+if [ "$IS_OMARCHY" = yes ]; then
+  mkdir -p "$HOME/.config/herdr-app/layouts" "$HOME/.config/herdr-app/mods/prefix"
 fi
 
 # 先用「模擬模式」找出會被卡住的既有真實檔案，自動備份後再實際連結。
