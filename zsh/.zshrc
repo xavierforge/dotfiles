@@ -186,3 +186,6 @@ command -v uv > /dev/null 2>&1 && eval "$(uv generate-shell-completion zsh)"
 # bun 安裝路徑與 PATH / bun install path and PATH
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
+
+# 這台機器專用的設定（alias 等），不進版控 / machine-specific settings (aliases etc.), not tracked
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
