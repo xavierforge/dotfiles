@@ -5,6 +5,7 @@
 ^README.*         # README.md / README.zh-TW.md
 ^/AGENTS\.md      # 給 agent 的說明，不是設定檔 / agent guide, not a config
 ^/CLAUDE\.md      # 只有一行 @AGENTS.md / one-line import of AGENTS.md
+^/herdr-app/keys\..+\.json  # 兩份平台鍵位，install.sh 依平台連成 keys.json / per-platform keymaps, install.sh links the right one as keys.json
 Brewfile
 install.sh
 ^/\.git.*         # 只擋 repo 根目錄的 .git 與 .gitignore；外掛裡的 .git 要留著

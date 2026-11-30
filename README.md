@@ -252,7 +252,7 @@ installed.
 - [NeoVim](https://neovim.io/)
   - [chafa](https://hpjansson.org/chafa/) (required for dashboard image rendering)
   - [markdown-preview.nvim](https://github.com/iamcco/markdown-preview.nvim) (markdown preview in the browser, pulled in by LazyVim's markdown extra; over ssh it switches to tunnel mode, see [Remote markdown preview (ssh)](#remote-markdown-preview-ssh))
-- [Omarchy](https://omarchy.org/) (only `hypr/bindings.lua`, `fcitx5/config` and `herdr-app/`,
+- [Omarchy](https://omarchy.org/) (only `hypr/bindings.lua` and `fcitx5/config`,
   linked only when Omarchy is detected; see [Hyprland / Omarchy](#hyprland--omarchy))
   - [ydotool](https://github.com/ReimuNotMoe/ydotool) (required for scroll mode, `Super + '`)
 
@@ -306,7 +306,7 @@ Herdr defaults are not repeated here.
 ## Hyprland / Omarchy
 
 Only linked on an Omarchy machine (`install.sh` checks for `/usr/share/omarchy`,
-or `$OMARCHY_PATH`, and skips `hypr/`, `fcitx5/` and `herdr-app/` everywhere else). Omarchy's default
+or `$OMARCHY_PATH`, and skips `hypr/` and `fcitx5/` everywhere else). Omarchy's default
 `Super + arrow` bindings stay as they are; these add Vim's `h/j/k/l` on top.
 Plain `Super + H/J/K/L` is avoided on purpose: Windows intercepts some Super
 combos (`Win + L` locks Windows), so `Shift` is added.
@@ -339,19 +339,24 @@ input devices; the `[ydotool]` reminder gives the command
 
 `herdr-app/` holds the hand-written parts of the
 [Herdr](https://herdr.dev) desktop app's config, linked into
-`~/.config/herdr-app/` on Omarchy only (the keymap is the Linux one):
+`~/.config/herdr-app/` on Omarchy and macOS:
 
-- `keys.json`: Herdr's default keys, plus `Ctrl + h/j/k/l` to move between
-  panes and `Ctrl + S` as a tmux-style prefix.
+- `keys.linux.json` and `keys.macos.json`: the two keymaps. `install.sh` links
+  the matching one as `keys.json` (stow skips both via `.stow-local-ignore`).
+  The Linux one is Herdr's default keys plus `Ctrl + h/j/k/l` to move between
+  panes and `Ctrl + S` as a tmux-style prefix. The macOS one is Herdr's macOS
+  default keys (Cmd based) plus `Ctrl + h/j/k/l`, `Option + 1..9` to pick a
+  tab, and the same `Ctrl + S` prefix.
 - `mods/prefix/`: the prefix popup. Press `Ctrl + S`, then one key (`|` and
   `_` split, `c` new tab, `1` to `9` pick a space, `r` resize mode, ...).
   Edit the `BINDINGS` table at the top of `main.js` to change them.
 - `layouts/glass.json`: a copy of the default layout with an 80% opaque
-  background. Switch to it with `Ctrl + Shift + L`. Its colours are fixed
+  background. Switch to it with `Ctrl + Shift + L` on Linux and `Cmd + Shift + L` on
+  macOS. Its colours are fixed
   hex values, so adjust `colors` in the file after changing theme.
 
 Everything else in `~/.config/herdr-app/` is written by the app and stays
-out of this repo. Editing `keys.json` by hand means new default shortcuts
+out of this repo. Editing `keys.linux.json` or `keys.macos.json` by hand means new default shortcuts
 from later Herdr releases have to be added by hand too.
 
 ## Ghostty

@@ -53,6 +53,20 @@ DEFAULT_MUX="herdr"
 OMARCHY_DIR="${OMARCHY_PATH:-/usr/share/omarchy}"
 if [ -d "$OMARCHY_DIR" ]; then IS_OMARCHY=yes; else IS_OMARCHY=no; fi
 
+# herdr-app/ 在 Omarchy 與 macOS 都會連結，但鍵位不同：Omarchy 用 keys.linux.json，
+# macOS 用 keys.macos.json。其他機器留空，代表整個 herdr-app/ 跳過。
+# herdr-app/ is linked on Omarchy and macOS, each with its own keymap:
+# keys.linux.json on Omarchy, keys.macos.json on macOS. Empty on any other
+# machine, which means herdr-app/ is skipped.
+if [ "$IS_OMARCHY" = yes ]; then
+  HERDR_APP_KEYMAP=linux
+elif [ "$(uname -s)" = Darwin ]; then
+  HERDR_APP_KEYMAP=macos
+else
+  HERDR_APP_KEYMAP=""
+fi
+HERDR_APP_KEYS_LINK="$HOME/.config/herdr-app/keys.json"
+
 usage() {
   cat <<'EOF'
 Usage: ./install.sh [--herdr | --tmux | --both] [--install-deps | --no-install-deps]
@@ -491,20 +505,23 @@ case "$MUX" in
   herdr) STOW_IGNORE=(--ignore='^tmux$')  ;;
   tmux)  STOW_IGNORE=(--ignore='^herdr$') ;;
 esac
-# 不是 Omarchy 就連 hypr/、fcitx5/、herdr-app/ 一起跳過（見上方 IS_OMARCHY）。
-# herdr-app/keys.json 是 Linux 鍵位（Ctrl+Shift），在 macOS 上不適用。
-# Skip hypr/, fcitx5/ and herdr-app/ as well unless this is Omarchy (see
-# IS_OMARCHY above). herdr-app/keys.json holds the Linux keymap (Ctrl+Shift),
-# which is wrong on macOS.
+# 不是 Omarchy 就連 hypr/、fcitx5/ 一起跳過（見上方 IS_OMARCHY）。
+# herdr-app/ 在 Omarchy 與 macOS 都連結（各用自己的鍵位），其他機器才跳過。
+# Skip hypr/ and fcitx5/ unless this is Omarchy (see IS_OMARCHY above).
+# herdr-app/ is linked on Omarchy and macOS (each with its own keymap) and
+# skipped only on other machines.
 if [ "$IS_OMARCHY" = no ]; then
-  STOW_IGNORE+=(--ignore='^hypr$' --ignore='^fcitx5$' --ignore='^herdr-app$')
+  STOW_IGNORE+=(--ignore='^hypr$' --ignore='^fcitx5$')
+fi
+if [ -z "$HERDR_APP_KEYMAP" ]; then
+  STOW_IGNORE+=(--ignore='^herdr-app$')
 fi
 # Herdr 桌面版會把執行期檔案寫進 ~/.config/herdr-app（每個 mod 資料夾裡也會）。
 # 先建好真實目錄，stow 才會逐檔連結，而不是把整個目錄連進 repo。
 # The Herdr desktop app writes runtime files into ~/.config/herdr-app (and
 # into every mod folder). Create the real directories first so stow links
 # file by file instead of folding a whole directory into this repo.
-if [ "$IS_OMARCHY" = yes ]; then
+if [ -n "$HERDR_APP_KEYMAP" ]; then
   mkdir -p "$HOME/.config/herdr-app/layouts" "$HOME/.config/herdr-app/mods/prefix"
 fi
 
@@ -600,6 +617,27 @@ else
 fi
 link_pkg "."   "$HOME/.config" "~/.config configs"
 link_pkg "zsh" "$HOME"         "home-level zsh configs"
+
+# herdr-app 只讀 ~/.config/herdr-app/keys.json，但同一個套件裡不能放兩個叫 keys.json 的檔，
+# 所以 stow 不處理它（見 .stow-local-ignore），由這裡依平台連到對應的鍵位檔。
+# The app reads only ~/.config/herdr-app/keys.json, and one package cannot hold
+# two files with that name, so stow skips them (see .stow-local-ignore) and this
+# links the platform's keymap instead.
+if [ -n "$HERDR_APP_KEYMAP" ]; then
+  HERDR_APP_KEYS_SRC="$DOTFILES/herdr-app/keys.$HERDR_APP_KEYMAP.json"
+  if [ -L "$HERDR_APP_KEYS_LINK" ] \
+     && [ "$(readlink "$HERDR_APP_KEYS_LINK")" = "$HERDR_APP_KEYS_SRC" ]; then
+    ok "Herdr desktop app keymap already linked (keys.$HERDR_APP_KEYMAP.json)"
+  else
+    if [ -e "$HERDR_APP_KEYS_LINK" ] && [ ! -L "$HERDR_APP_KEYS_LINK" ]; then
+      mv "$HERDR_APP_KEYS_LINK" "$HERDR_APP_KEYS_LINK.$BACKUP_SUFFIX"
+      warn "Backed up existing real file: herdr-app/keys.json  ->  keys.json.$BACKUP_SUFFIX"
+      BACKUP_COUNT=$((BACKUP_COUNT + 1))
+    fi
+    ln -sfn "$HERDR_APP_KEYS_SRC" "$HERDR_APP_KEYS_LINK"
+    ok "Herdr desktop app keymap linked (keys.$HERDR_APP_KEYMAP.json)"
+  fi
+fi
 
 # 舊版目錄結構與忽略清單在 ~/.config 頂層留下的連結。stow 現在不會再建立它們，
 # 但也不會回頭清，只能自己收：
@@ -924,5 +962,8 @@ if [ "$IS_OMARCHY" = yes ]; then
   ok "Omarchy: Hyprland keybindings and fcitx5 hotkeys linked"
   dim "Apply and validate with: hyprctl reload && hyprctl configerrors"
   dim "Reload fcitx5 with: fcitx5-remote -r"
+fi
+if [ -n "$HERDR_APP_KEYMAP" ]; then
+  ok "Herdr desktop app config linked with the $HERDR_APP_KEYMAP keymap"
 fi
 ok "All done! Open a new shell (or run 'source ~/.zshrc') to pick up changes."

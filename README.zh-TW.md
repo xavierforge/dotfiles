@@ -223,7 +223,7 @@ repo 有的鍵以 repo 為準，本機才有的鍵（`model`、`modelSettings`�
 - [NeoVim](https://neovim.io/)
   - [chafa](https://hpjansson.org/chafa/)（dashboard 圖片渲染必要）
   - [markdown-preview.nvim](https://github.com/iamcco/markdown-preview.nvim)（在瀏覽器預覽 Markdown，由 LazyVim 的 markdown extra 帶入；ssh 時改走隧道模式，見[遠端 Markdown 預覽（ssh）](#遠端-markdown-預覽ssh)）
-- [Omarchy](https://omarchy.org/)（只有 `hypr/bindings.lua`、`fcitx5/config` 與 `herdr-app/`，且只在
+- [Omarchy](https://omarchy.org/)（只有 `hypr/bindings.lua` 與 `fcitx5/config`，且只在
   偵測到 Omarchy 時連結；見 [Hyprland / Omarchy](#hyprland--omarchy)）
   - [ydotool](https://github.com/ReimuNotMoe/ydotool)（捲動模式 `Super + '` 必要）
 
@@ -270,7 +270,7 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
 ## Hyprland / Omarchy
 
 只在 Omarchy 機器上連結（`install.sh` 檢查 `/usr/share/omarchy` 或 `$OMARCHY_PATH`
-是否存在，其他機器一律略過 `hypr/`、`fcitx5/` 與 `herdr-app/`）。Omarchy 預設的 `Super + 方向鍵` 保留不動，
+是否存在，其他機器一律略過 `hypr/` 與 `fcitx5/`）。Omarchy 預設的 `Super + 方向鍵` 保留不動，
 這裡是在其上加一組 Vim 的 `h/j/k/l`。刻意不用 `Super + H/J/K/L`：Windows 會攔截
 部分 Super 組合（`Win + L` 會鎖定 Windows），所以多加一層 `Shift`。
 
@@ -297,19 +297,22 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
 
 ### Herdr 桌面版
 
-`herdr-app/` 放的是 [Herdr](https://herdr.dev) 桌面版設定裡手寫的部分，只在 Omarchy
-上連結到 `~/.config/herdr-app/`（鍵位是 Linux 版的）：
+`herdr-app/` 放的是 [Herdr](https://herdr.dev) 桌面版設定裡手寫的部分，在 Omarchy
+和 macOS 上連結到 `~/.config/herdr-app/`：
 
-- `keys.json`：Herdr 的預設鍵位，加上 `Ctrl + h/j/k/l` 在 pane 之間移動，以及
-  `Ctrl + S` 當 tmux 式的 prefix。
+- `keys.linux.json` 與 `keys.macos.json`：兩份鍵位。`install.sh` 會把對應平台的
+  那份連成 `keys.json`（stow 透過 `.stow-local-ignore` 跳過這兩個檔）。
+  Linux 版是 Herdr 的預設鍵位，加上 `Ctrl + h/j/k/l` 在 pane 之間移動，以及
+  `Ctrl + S` 當 tmux 式的 prefix。macOS 版是 Herdr 的 macOS 預設鍵位（以 Cmd 為主），
+  加上 `Ctrl + h/j/k/l`、用 `Option + 1..9` 選分頁，以及同樣的 `Ctrl + S` prefix。
 - `mods/prefix/`：prefix 的提示列。按 `Ctrl + S` 再按一個鍵（`|` 和 `_` 切分、
   `c` 新分頁、`1` 到 `9` 選 space、`r` 調整大小模式等）。要改鍵位就編輯 `main.js`
   最上面的 `BINDINGS` 表。
-- `layouts/glass.json`：預設版面的複本，背景 80% 不透明。用 `Ctrl + Shift + L`
-  切換過去。顏色是寫死的色碼，換主題後要自己改檔案裡的 `colors`。
+- `layouts/glass.json`：預設版面的複本，背景 80% 不透明。在 Linux 用 `Ctrl + Shift + L`、
+  在 macOS 用 `Cmd + Shift + L` 切換過去。顏色是寫死的色碼，換主題後要自己改檔案裡的 `colors`。
 
 `~/.config/herdr-app/` 裡其餘的檔案都是 App 自己寫的，不進這個 repo。手動改過
-`keys.json` 之後，Herdr 之後新增的預設快捷鍵也要自己補進去。
+`keys.linux.json` 或 `keys.macos.json` 之後，Herdr 之後新增的預設快捷鍵也要自己補進去。
 
 ## Ghostty
 
