@@ -316,6 +316,7 @@ combos (`Win + L` locks Windows), so `Shift` is added.
 | `Super + Shift + H / J / K / L` | Focus window left / down / up / right |
 | `Super + Ctrl + Shift + H / J / K / L` | Swap window left / down / up / right |
 | `Ctrl + Space` | Toggle Chinese (Zhuyin) / English input (`Super + I` still works) |
+| `Super + Ctrl + Return` | Open or focus the [Herdr desktop app](#herdr-desktop-app) (Omarchy's default opens herdr in a terminal; kept when the app is not installed) |
 | `Super + '` | Scroll mode: `j / k` a notch, `d / u` half a page, `h / l` sideways; `Esc`, `q` or `Super + '` leaves |
 
 After editing, apply and validate with `hyprctl reload && hyprctl configerrors`.

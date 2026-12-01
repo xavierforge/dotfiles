@@ -36,6 +36,16 @@ o.bind("SUPER + CTRL + SHIFT + L", "Swap window right", hl.dsp.window.swap({ dir
 -- fights the toggle, so drop it. herdr uses Ctrl+S as its prefix.
 hl.unbind("CTRL + SPACE")
 
+-- SUPER + CTRL + RETURN 改開 Herdr 桌面版（herdr-app），已經開著就 focus 過去。
+-- Omarchy 預設是在終端機裡開 herdr；沒裝桌面版的機器保留預設。
+-- SUPER + CTRL + RETURN opens the Herdr desktop app (herdr-app), or focuses it
+-- when it is already running. Omarchy's default opens herdr in a terminal,
+-- which stays in place on machines without the desktop app.
+if o.cmd_present("herdr-app") then
+  hl.unbind("SUPER + CTRL + RETURN")
+  o.bind("SUPER + CTRL + RETURN", "Herdr", { launch = "herdr-app", focus = "^herdr-app$" })
+end
+
 -- 顯示目前 focus 在哪：focus 的視窗邊框加粗閃一下，同時在 focus 的螢幕跳出 OSD
 -- （螢幕名稱與 workspace）。不用通知：通知那疊會留在第一則出現的螢幕直到清空，
 -- 所以換螢幕後再按，通知還是跳在舊螢幕。OSD 每次開啟都重新選 focus 的螢幕，
