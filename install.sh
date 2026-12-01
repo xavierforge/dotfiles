@@ -336,6 +336,11 @@ EOF
 # separate counter.
 TODO=(); TODO_COUNT=0
 todo() { TODO+=("$1"); TODO_COUNT=$((TODO_COUNT + 1)); }
+# 同理，只有使用者能決定的事收進 REMIND，最後的「Left for you」一起列出。
+# Likewise, what only the user can decide goes into REMIND, listed at the end
+# under "Left for you".
+REMIND=(); REMIND_COUNT=0
+remind() { REMIND+=("$1"); REMIND_COUNT=$((REMIND_COUNT + 1)); }
 
 # $1 = 問句 / question. 只有互動時才問；非互動一律當作「否」。
 # Only ask when interactive; a non-interactive run always answers "no".
@@ -686,10 +691,18 @@ link_pkg "zsh" "$HOME"         "home-level zsh configs"
 # two files with that name, so stow skips them (see .stow-local-ignore) and this
 # links the platform's keymap instead.
 if [ -n "$HERDR_APP_KEYMAP" ]; then
+  # 指向別處的連結是使用者自己的鍵位，不替換，只提醒；不存在、指向本 repo（例如換了平台）
+  # 或是真實檔案（先備份）才連結。
+  # A link pointing elsewhere is the user's own keymap: leave it and remind.
+  # Link only when the path is absent, links into this repo (e.g. the other
+  # platform's keymap) or is a real file (backed up first).
   HERDR_APP_KEYS_SRC="$DOTFILES/herdr-app/keys.$HERDR_APP_KEYMAP.json"
   if [ -L "$HERDR_APP_KEYS_LINK" ] \
      && [ "$(readlink "$HERDR_APP_KEYS_LINK")" = "$HERDR_APP_KEYS_SRC" ]; then
     ok "Herdr desktop app keymap already linked (keys.$HERDR_APP_KEYMAP.json)"
+  elif [ -L "$HERDR_APP_KEYS_LINK" ] && ! links_into_dotfiles "$HERDR_APP_KEYS_LINK"; then
+    warn "~/.config/herdr-app/keys.json links to $(readlink "$HERDR_APP_KEYS_LINK"), not this repo, left as is"
+    remind "[herdr-app] keys.json is your own link; to use this repo's keymap: ln -sfn \"$HERDR_APP_KEYS_SRC\" ~/.config/herdr-app/keys.json"
   else
     if [ -e "$HERDR_APP_KEYS_LINK" ] && [ ! -L "$HERDR_APP_KEYS_LINK" ]; then
       HERDR_APP_KEYS_BAK="$(free_backup_path "$HERDR_APP_KEYS_LINK.$BACKUP_SUFFIX")"
@@ -923,9 +936,6 @@ fi
 # 給 agent 的處理方式寫在 AGENTS.md。
 # Check and remind only, never set anything: identity, logins and taste differ per
 # person and do not belong in the repo. AGENTS.md tells agents how to follow up.
-REMIND=(); REMIND_COUNT=0
-remind() { REMIND+=("$1"); REMIND_COUNT=$((REMIND_COUNT + 1)); }
-
 # 檔案的實體位置在 repo 裡就算，不要求檔案本身是連結：~/.config/nvim 可能整個目錄被
 # stow 折疊成一個連結，底下的檔案就是一般檔案。
 # True when the file physically lives in this repo. The file itself need not be a
