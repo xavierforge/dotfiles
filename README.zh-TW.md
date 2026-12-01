@@ -313,6 +313,9 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
   `install.sh` 會把它設成起始版面；其他情況在 Linux 用 `Ctrl + Shift + L`、
   在 macOS 用 `Cmd + Shift + L` 切換過去。顏色是寫死的色碼，換主題後要自己改檔案裡的 `colors`。
 
+在 Omarchy 上，`hypr/bindings.lua` 還會把這個 App 的視窗標成終端機，這樣
+`Super + C` / `Super + V` 在裡面的複製貼上才會跟 Ghostty 一樣。
+
 `~/.config/herdr-app/` 裡其餘的檔案都是 App 自己寫的，不進這個 repo。手動改過
 `keys.linux.json` 或 `keys.macos.json` 之後，Herdr 之後新增的預設快捷鍵也要自己補進去。
 

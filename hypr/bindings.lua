@@ -46,6 +46,15 @@ if o.cmd_present("herdr-app") then
   o.bind("SUPER + CTRL + RETURN", "Herdr", { launch = "herdr-app", focus = "^herdr-app$" })
 end
 
+-- 把 Herdr 桌面版標成終端機。Omarchy 的 SUPER + C / V 只對有 terminal 標籤的視窗送
+-- Ctrl+Shift+C / V，其他視窗送 Ctrl+C / V；Herdr 不在 Omarchy 的終端機名單裡，
+-- 不標的話 SUPER + V 貼不上文字，SUPER + C 會變成中斷程式。
+-- Tag the Herdr desktop app as a terminal. Omarchy's SUPER + C / V send
+-- Ctrl+Shift+C / V only to windows carrying the terminal tag and Ctrl+C / V to
+-- the rest; Herdr is not on Omarchy's terminal list, so without the tag
+-- SUPER + V pastes no text and SUPER + C interrupts the running program.
+o.window("herdr-app", { tag = "+terminal" })
+
 -- 顯示目前 focus 在哪：focus 的視窗邊框加粗閃一下，同時在 focus 的螢幕跳出 OSD
 -- （螢幕名稱與 workspace）。不用通知：通知那疊會留在第一則出現的螢幕直到清空，
 -- 所以換螢幕後再按，通知還是跳在舊螢幕。OSD 每次開啟都重新選 focus 的螢幕，

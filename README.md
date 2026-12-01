@@ -357,6 +357,9 @@ input devices; the `[ydotool]` reminder gives the command
   Linux and `Cmd + Shift + L` on macOS. Its colours are fixed
   hex values, so adjust `colors` in the file after changing theme.
 
+On Omarchy, `hypr/bindings.lua` also tags the app's window as a terminal, so
+`Super + C` / `Super + V` copy and paste in it the way they do in Ghostty.
+
 Everything else in `~/.config/herdr-app/` is written by the app and stays
 out of this repo. Editing `keys.linux.json` or `keys.macos.json` by hand means new default shortcuts
 from later Herdr releases have to be added by hand too.
