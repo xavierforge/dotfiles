@@ -36,9 +36,11 @@ Install them now with apt? [Y/n]
 腳本化的情境可以用 `DOTFILES_INSTALL_DEPS=<yes|no|ask>`。沒有終端機的執行
 （被 pipe、CI）一律不會自己安裝，只會把指令印出來。
 
-`install.sh` 還會在 `~/.ssh/sockets` 不存在時幫你建好（權限 `700`）。`~/.ssh/config`
-不在這個 repo 裡，但裡面的 `ControlPath` 指向這個目錄，而 ssh 不會自己建立它，全新
-機器上少了它，每條連線都會直接失敗（`unix_listener: cannot bind to path`）。
+`~/.ssh/config` 不在這個 repo 裡。如果它（或 `~/.ssh/config.d/` 底下的檔案）的
+`ControlPath` 指向 `~/.ssh/sockets/`（寫成 `~/.ssh/sockets/...` 或
+`%d/.ssh/sockets/...`），`install.sh` 會在這個目錄不存在時幫你建好（權限 `700`）：
+ssh 不會自己建立它，全新機器上少了它，每條連線都會直接失敗
+（`unix_listener: cannot bind to path`）。沒有這種設定的話，`~/.ssh` 完全不會被動到。
 
 > 如果 Stow 抱怨目標已存在（例如你本來就有 `~/.zshrc`），請先備份或刪掉那個
 > 檔案。Stow 不會覆寫不是它建立的檔案。

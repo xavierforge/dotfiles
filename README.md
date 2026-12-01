@@ -39,10 +39,13 @@ scrolls off the screen. It never installs a package manager for you.
 no terminal attached (piped, CI) never installs anything on its own, it just
 prints the commands.
 
-`install.sh` also creates `~/.ssh/sockets` (mode `700`) when it isn't there
-yet. `~/.ssh/config` is not part of this repo, but its `ControlPath` points into
-that directory, and ssh never creates it on its own, so on a fresh machine every
-connection fails with `unix_listener: cannot bind to path`.
+`~/.ssh/config` is not part of this repo. If it (or a file under
+`~/.ssh/config.d/`) sets a `ControlPath` inside `~/.ssh/sockets/`, written as
+`~/.ssh/sockets/...` or `%d/.ssh/sockets/...`, `install.sh` creates that
+directory (mode `700`) when it isn't there yet: ssh never creates it on its own,
+so on a fresh machine every connection would fail with
+`unix_listener: cannot bind to path`. Without such a setting `~/.ssh` is left
+untouched.
 
 > If Stow complains that a target already exists (e.g. you already have a
 > `~/.zshrc`), back up or remove that file first. Stow won't overwrite files

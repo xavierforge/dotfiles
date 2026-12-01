@@ -761,20 +761,37 @@ case "$MUX" in
 esac
 
 # ---------- 5. ssh 連線復用的 socket 目錄 / ssh ControlMaster socket dir ----------
-# ~/.ssh/config 不在這個 repo 裡，但裡面的 ControlPath 指向 ~/.ssh/sockets/。ssh 不會
-# 自己建這個目錄，少了它整條連線會直接失敗（unix_listener: cannot bind to path），
-# 新機器很容易踩到。
-# ~/.ssh/config lives outside this repo, but its ControlPath points at
-# ~/.ssh/sockets/. ssh never creates that directory itself, and without it the
-# whole connection fails (unix_listener: cannot bind to path), which is an easy
-# trap on a fresh machine.
-step "Preparing the ssh ControlMaster socket directory"
-if [ -d "$HOME/.ssh/sockets" ]; then
-  ok "~/.ssh/sockets already exists"
-else
-  mkdir -p "$HOME/.ssh/sockets"
-  chmod 700 "$HOME/.ssh" "$HOME/.ssh/sockets"
-  ok "Created ~/.ssh/sockets (mode 700)"
+# ~/.ssh/config 不在這個 repo 裡。若它（或 ~/.ssh/config.d/ 底下可能被 Include 的檔案）
+# 的 ControlPath 指向 ~/.ssh/sockets/，ssh 不會自己建這個目錄，少了它整條連線會直接
+# 失敗（unix_listener: cannot bind to path），新機器很容易踩到。沒有這種設定就完全不動
+# ~/.ssh。只用 grep 認 ~/、%d/ 與完整家目錄三種寫法，不解析 ssh 設定。
+# ~/.ssh/config lives outside this repo. If it (or a file under ~/.ssh/config.d/
+# it may Include) has a ControlPath in ~/.ssh/sockets/, ssh never creates that
+# directory itself, and without it the whole connection fails (unix_listener:
+# cannot bind to path), an easy trap on a fresh machine. Without such a setting
+# ~/.ssh is left untouched. A plain grep matches the ~/, %d/ and full home path
+# spellings; this is not an ssh config parser.
+uses_ssh_sockets() {
+  local f lines
+  for f in "$HOME/.ssh/config" "$HOME"/.ssh/config.d/*; do
+    [ -f "$f" ] || continue
+    lines="$(grep -iE '^[[:space:]]*ControlPath[[:space:]=]' "$f" 2>/dev/null || true)"
+    case "$lines" in
+      *"~/.ssh/sockets/"*|*"%d/.ssh/sockets/"*|*"$HOME/.ssh/sockets/"*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+if uses_ssh_sockets; then
+  step "Preparing the ssh ControlMaster socket directory"
+  if [ -d "$HOME/.ssh/sockets" ]; then
+    ok "~/.ssh/sockets already exists"
+  else
+    mkdir -p "$HOME/.ssh/sockets"
+    chmod 700 "$HOME/.ssh" "$HOME/.ssh/sockets"
+    ok "Created ~/.ssh/sockets (mode 700) for the ControlPath in your ssh config"
+  fi
 fi
 
 # ---------- 6. Claude Code 設定 / Claude Code settings ----------
