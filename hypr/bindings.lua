@@ -43,7 +43,10 @@ hl.unbind("CTRL + SPACE")
 -- which stays in place on machines without the desktop app.
 if o.cmd_present("herdr-app") then
   hl.unbind("SUPER + CTRL + RETURN")
-  o.bind("SUPER + CTRL + RETURN", "Herdr", { launch = "herdr-app", focus = "^herdr-app$" })
+  -- LP_NUM_THREADS 限制 Mesa 軟體繪圖（llvmpipe／lavapipe）的執行緒數；Try Omarchy VM 沒有
+  -- Vulkan，herdr-app 走 CPU 繪圖，預設會吃滿所有核心讓 Mac 風扇大轉。有 GPU 的機器不受影響。
+  -- LP_NUM_THREADS caps Mesa's software renderer threads; only matters where herdr-app renders on the CPU.
+  o.bind("SUPER + CTRL + RETURN", "Herdr", { launch = "env LP_NUM_THREADS=2 herdr-app", focus = "^herdr-app$" })
 end
 
 -- 把 Herdr 桌面版標成終端機。Omarchy 的 SUPER + C / V 只對有 terminal 標籤的視窗送
