@@ -497,26 +497,40 @@ fi
 # ydotool 要靠 daemon（使用者層的 ydotool.service）才能動。啟用不需要 sudo，所以直接做；
 # 但只有目前就能寫 /dev/uinput（已在 input 群組且生效）時才順便啟動，否則 daemon 會因
 # Restart=always 反覆失敗。input 群組本身留給使用者決定（見第 8 節的 [ydotool] 提醒）。
-# 已啟用就什麼都不印。
+# 「已啟用」與「正在執行」分開看：第一次執行時可能啟用了卻沒能啟動（當時還不能寫
+# /dev/uinput），之後重跑若裝置已可寫，就補啟動。都好了就什麼都不印。
 # ydotool only works through its daemon (the user-level ydotool.service).
 # Enabling it needs no sudo, so do it here; but start it right away only when
 # /dev/uinput is already writable (in the input group, and in effect), or the
 # daemon would fail over and over under Restart=always. Joining the input group
-# is left to the user (see the [ydotool] reminder in section 8). Silent once
-# the unit is enabled.
-if [ "$IS_OMARCHY" = yes ] && command -v ydotool >/dev/null 2>&1 \
-   && [ "$(systemctl --user is-enabled ydotool.service 2>/dev/null || true)" != enabled ]; then
-  if [ -w /dev/uinput ]; then YDOTOOL_NOW=(--now); else YDOTOOL_NOW=(); fi
-  if systemctl --user enable ${YDOTOOL_NOW[@]+"${YDOTOOL_NOW[@]}"} --quiet ydotool.service; then
-    if [ -w /dev/uinput ]; then
-      ok "Enabled and started ydotool.service (scroll mode, SUPER + ')"
+# is left to the user (see the [ydotool] reminder in section 8). "Enabled" and
+# "active" are checked separately: an earlier run may have enabled the unit
+# without starting it (the device was not writable yet), so a later run starts
+# it once the device is writable. Silent once it is both.
+if [ "$IS_OMARCHY" = yes ] && command -v ydotool >/dev/null 2>&1; then
+  if [ "$(systemctl --user is-enabled ydotool.service 2>/dev/null || true)" != enabled ]; then
+    if [ -w /dev/uinput ]; then YDOTOOL_NOW=(--now); else YDOTOOL_NOW=(); fi
+    if systemctl --user enable ${YDOTOOL_NOW[@]+"${YDOTOOL_NOW[@]}"} --quiet ydotool.service; then
+      if [ -w /dev/uinput ]; then
+        ok "Enabled and started ydotool.service (scroll mode, SUPER + ')"
+      else
+        ok "Enabled ydotool.service (scroll mode, SUPER + ')"
+        dim "It starts after a reboot, provided you are in the input group (see the end of this run)."
+      fi
     else
-      ok "Enabled ydotool.service (scroll mode, SUPER + ')"
-      dim "It starts after a reboot, provided you are in the input group (see the end of this run)."
+      warn "Could not enable ydotool.service, scroll mode (SUPER + ') stays off"
+      todo "ydotool daemon  ->  systemctl --user enable --now ydotool.service"
     fi
-  else
-    warn "Could not enable ydotool.service, scroll mode (SUPER + ') stays off"
-    todo "ydotool daemon  ->  systemctl --user enable --now ydotool.service"
+  elif ! systemctl --user is-active --quiet ydotool.service 2>/dev/null && [ -w /dev/uinput ]; then
+    # 先前反覆失敗可能已碰到啟動次數上限，reset-failed 清掉才啟動得了。
+    # Earlier failures may have hit the start limit; reset-failed clears it.
+    systemctl --user reset-failed ydotool.service >/dev/null 2>&1 || true
+    if systemctl --user start ydotool.service; then
+      ok "Started ydotool.service (scroll mode, SUPER + ')"
+    else
+      warn "Could not start ydotool.service, scroll mode (SUPER + ') stays off"
+      todo "ydotool daemon  ->  systemctl --user start ydotool.service"
+    fi
   fi
 fi
 
