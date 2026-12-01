@@ -37,6 +37,19 @@ dim()  { printf '%s   %s%s\n'   "$C_DIM"  "$*" "$C_RST"; }
 BACKUP_SUFFIX="bak-$(date +%Y%m%d-%H%M%S)"
 BACKUP_COUNT=0
 
+# $1 = 預定的備份路徑 / intended backup path. 時間只精確到秒，同一秒內備份兩次會撞名，
+# 所以名字被占用時依序加上 -1、-2……直到找到空位。
+# The timestamp has one-second resolution, so two backups in the same second
+# would collide; when the name is taken, append -1, -2, ... until one is free.
+free_backup_path() {
+  local cand="$1" n=0
+  while [ -e "$cand" ] || [ -L "$cand" ]; do
+    n=$((n + 1))
+    cand="$1-$n"
+  done
+  printf '%s\n' "$cand"
+}
+
 # 兩個多工器各自的「代表性連結」，偵測與清理都看這兩個路徑。
 # The representative link for each multiplexer; detection and cleanup use these.
 TMUX_LINK="$HOME/.config/tmux"
@@ -548,11 +561,15 @@ if [ -n "$HERDR_APP_KEYMAP" ]; then
 fi
 
 # 先用「模擬模式」找出會被卡住的既有真實檔案，自動備份後再實際連結。
+# 這一輪備份了哪些檔案記在 PKG_BACKUP_*，連結失敗時才搬得回去。
 # Use stow's simulate mode first to find existing real files that would block
-# linking, back them up, then link for real.
+# linking, back them up, then link for real. This round's backups are recorded
+# in PKG_BACKUP_*, so they can be moved back if linking fails.
+PKG_BACKUP_PATH=(); PKG_BACKUP_BAK=(); PKG_BACKUP_N=0
 backup_conflicts() {
   local pkg="$1" target="$2"
   local sim rel path bak
+  PKG_BACKUP_PATH=(); PKG_BACKUP_BAK=(); PKG_BACKUP_N=0
   # --no = 模擬，不動任何檔案；|| true 避免 set -e 因模擬回傳非零而中斷
   # --no = simulate (touches nothing); `|| true` keeps set -e from aborting here
   sim="$(stow --dir "$DOTFILES" --target "$target" \
@@ -563,10 +580,12 @@ backup_conflicts() {
     # 只備份「存在、不是符號連結、也不是目錄」的真實檔案
     # Only back up a real file: it exists, is not a symlink, and is not a dir.
     if [ -e "$path" ] && [ ! -L "$path" ] && [ ! -d "$path" ]; then
-      bak="$path.$BACKUP_SUFFIX"
+      bak="$(free_backup_path "$path.$BACKUP_SUFFIX")"
       mv "$path" "$bak"
       warn "Backed up existing real file: $rel  ->  $(basename "$bak")"
       BACKUP_COUNT=$((BACKUP_COUNT + 1))
+      PKG_BACKUP_PATH+=("$path"); PKG_BACKUP_BAK+=("$bak")
+      PKG_BACKUP_N=$((PKG_BACKUP_N + 1))
     fi
   # 衝突訊息的措辭隨 stow 版本不同，兩種都要認得：
   #   2.3:  ... existing target is neither a link nor a directory: <path>
@@ -578,6 +597,26 @@ backup_conflicts() {
              | sed -n \
                  -e 's/.*existing target is neither a link nor a directory: //p' \
                  -e 's/.*over existing target \(.*\) since neither a link nor a directory.*/\1/p')
+}
+
+# 連結失敗時把這一輪的備份搬回原位，設定才不會憑空消失。原位置已經有東西（例如 stow
+# 其實建了一部分連結）就不動，備份留在原處並說明。
+# When linking fails, move this round's backups back so no config silently
+# disappears. If something already sits at the original path (say stow did
+# create part of the links), leave the backup where it is and say so.
+restore_backups() {
+  local i=0 path bak
+  while [ "$i" -lt "$PKG_BACKUP_N" ]; do
+    path="${PKG_BACKUP_PATH[$i]}"; bak="${PKG_BACKUP_BAK[$i]}"
+    if [ -e "$path" ] || [ -L "$path" ]; then
+      warn "Could not restore $path (something is there now), your file stays at $(basename "$bak")"
+    else
+      mv "$bak" "$path"
+      warn "Restored $path from $(basename "$bak") since linking failed"
+      BACKUP_COUNT=$((BACKUP_COUNT - 1))
+    fi
+    i=$((i + 1))
+  done
 }
 
 link_pkg() {
@@ -594,6 +633,7 @@ link_pkg() {
     ok "$label linked"
   else
     err "$label failed (stow exit $rc), see messages above"
+    restore_backups
     return "$rc"
   fi
 }
@@ -652,8 +692,9 @@ if [ -n "$HERDR_APP_KEYMAP" ]; then
     ok "Herdr desktop app keymap already linked (keys.$HERDR_APP_KEYMAP.json)"
   else
     if [ -e "$HERDR_APP_KEYS_LINK" ] && [ ! -L "$HERDR_APP_KEYS_LINK" ]; then
-      mv "$HERDR_APP_KEYS_LINK" "$HERDR_APP_KEYS_LINK.$BACKUP_SUFFIX"
-      warn "Backed up existing real file: herdr-app/keys.json  ->  keys.json.$BACKUP_SUFFIX"
+      HERDR_APP_KEYS_BAK="$(free_backup_path "$HERDR_APP_KEYS_LINK.$BACKUP_SUFFIX")"
+      mv "$HERDR_APP_KEYS_LINK" "$HERDR_APP_KEYS_BAK"
+      warn "Backed up existing real file: herdr-app/keys.json  ->  $(basename "$HERDR_APP_KEYS_BAK")"
       BACKUP_COUNT=$((BACKUP_COUNT + 1))
     fi
     ln -sfn "$HERDR_APP_KEYS_SRC" "$HERDR_APP_KEYS_LINK"
@@ -799,6 +840,7 @@ link_file() {
       mkdir -p "$HOME/.claude/replaced"
       bak="$HOME/.claude/replaced/$(basename "$dest").$BACKUP_SUFFIX"
     fi
+    bak="$(free_backup_path "$bak")"
     mv "$dest" "$bak"
     warn "Backed up existing $(short "$dest")  ->  $(short "$bak")"
     BACKUP_COUNT=$((BACKUP_COUNT + 1))
