@@ -307,8 +307,10 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
   `Ctrl + S` 當 tmux 式的 prefix。macOS 版是 Herdr 的 macOS 預設鍵位（以 Cmd 為主），
   加上 `Ctrl + h/j/k/l`、用 `Option + 1..9` 選分頁，以及同樣的 `Ctrl + S` prefix。
 - `mods/prefix/`：prefix 的提示列。按 `Ctrl + S` 再按一個鍵（`|` 和 `_` 切分、
-  `c` 新分頁、`1` 到 `9` 選 space、`r` 調整大小模式等）。要改鍵位就編輯 `main.js`
-  最上面的 `BINDINGS` 表。
+  `c` 新分頁、`1` 到 `9` 選 space、`r` 調整大小模式等）。`Ctrl + S` 再按 `M` 是切到
+  某台機器：回到上次離開時的 space，沒有的話就到它的第一個 space；那台機器一個 space
+  都沒有時才開新的。要改鍵位就編輯 `main.js` 最上面的 `BINDINGS` 表，提示列也是從
+  這張表產生的。
 - `layouts/glass.json`：預設版面的複本，背景 80% 不透明。App 還沒開過的機器上，
   `install.sh` 會把它設成起始版面；其他情況在 Linux 用 `Ctrl + Shift + L`、
   在 macOS 用 `Cmd + Shift + L` 切換過去。顏色是寫死的色碼，換主題後要自己改檔案裡的 `colors`。

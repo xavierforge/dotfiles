@@ -350,7 +350,10 @@ input devices; the `[ydotool]` reminder gives the command
   tab, and the same `Ctrl + S` prefix.
 - `mods/prefix/`: the prefix popup. Press `Ctrl + S`, then one key (`|` and
   `_` split, `c` new tab, `1` to `9` pick a space, `r` resize mode, ...).
-  Edit the `BINDINGS` table at the top of `main.js` to change them.
+  `Ctrl + S` then `M` goes to a machine: the space you last left there, else
+  its first one; it opens a new space only when the machine has none.
+  Edit the `BINDINGS` table at the top of `main.js` to change them; the
+  popup's hints are built from it.
 - `layouts/glass.json`: a copy of the default layout with an 80% opaque
   background. `install.sh` makes it the starting layout on a machine where the
   app has never run; anywhere else switch to it with `Ctrl + Shift + L` on

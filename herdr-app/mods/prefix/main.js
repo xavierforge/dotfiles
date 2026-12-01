@@ -7,6 +7,7 @@
 //
 // To change a binding, edit BINDINGS: [key, label, command, args].
 // A key is the character it types ("|", "X") or a named key ("tab").
+// The popup's hints are built from BINDINGS, so they follow any edit.
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -36,6 +37,37 @@ const BINDINGS = [
   ["?", "help", "app.help", {}],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [String(i), `space ${i}`, "space.select", { index: i }]),
 ];
+
+// One hint per BINDINGS row, except that a run of three or more rows with the
+// same command (h/j/k/l, 1 to 9) becomes a single hint labelled with the words
+// the rows share, to keep the popup compact. `r` and `M` open modes rather
+// than run a command, so they are appended by hand.
+function sharedWords(labels) {
+  const words = labels[0].split(" ");
+  let n = 0;
+  while (n < words.length && labels.every((l) => l.split(" ")[n] === words[n])) n++;
+  return words.slice(0, n).join(" ") || labels[0];
+}
+
+function bindingHints() {
+  const hints = [];
+  for (let i = 0; i < BINDINGS.length; ) {
+    let j = i + 1;
+    while (j < BINDINGS.length && BINDINGS[j][2] === BINDINGS[i][2]) j++;
+    const group = BINDINGS.slice(i, j);
+    if (group.length < 3) {
+      for (const [key, label] of group) hints.push([key, label]);
+    } else {
+      const keys = group.map(([key]) => key);
+      const digits = keys.every((k) => /^[0-9]$/.test(k));
+      hints.push([digits ? `${keys[0]}-${keys[keys.length - 1]}` : keys.join(" "), sharedWords(group.map(([, label]) => label))]);
+    }
+    i = j;
+  }
+  return hints;
+}
+
+const PREFIX_HINTS = [...bindingHints(), ["r", "resize"], ["M", "machine"]];
 
 const RESIZE = { h: "left", j: "down", k: "up", l: "right", left: "left", down: "down", up: "up", right: "right" };
 const MODIFIER_KEYS = new Set(["shift", "control", "ctrl", "alt", "cmd", "super", "meta", "platform", "function", "fn", "capslock", ""]);
@@ -125,9 +157,7 @@ export default class Prefix extends View {
       ? [["h j k l", "move the border"], ["Esc", "done"]]
       : this.mode === "machine"
       ? machines().slice(0, 9).map((m, i) => [String(i + 1), (m.name ?? "this computer") + (m.layout === "unavailable" ? " (offline)" : "")])
-      : [["|", "split right"], ["_", "split down"], ["h j k l", "pane"], ["x", "close pane"], ["z", "zoom"],
-         ["c", "new tab"], ["n p", "next/prev tab"], [",", "rename tab"], ["X", "close tab"],
-         ["1-9", "space"], ["N", "new space"], ["M", "machine"], ["w", "go to"], ["b", "sidebar"], ["r", "resize"], ["?", "help"]];
+      : PREFIX_HINTS;
     return v_flex()
       .id("prefix")
       .track_focus(this.handle)
