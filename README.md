@@ -354,11 +354,11 @@ input devices; the `[ydotool]` reminder gives the command
   its first one; it opens a new space only when the machine has none.
   Edit the `BINDINGS` table at the top of `main.js` to change them; the
   popup's hints are built from it.
-- `layouts/glass.json`: a copy of the default layout with an 80% opaque
-  background. `install.sh` makes it the starting layout on a machine where the
-  app has never run; anywhere else switch to it with `Ctrl + Shift + L` on
-  Linux and `Cmd + Shift + L` on macOS. Its colours are fixed
-  hex values, so adjust `colors` in the file after changing theme.
+- `layouts/glass.json`: an optional copy of the default layout with an 80%
+  opaque background. The app keeps starting on its own layout; switch to this
+  one with `Ctrl + Shift + L` on Linux and `Cmd + Shift + L` on macOS. Its
+  colours are fixed dark hex values, so adjust `colors` in the file if you use
+  a light or different theme.
 
 On Omarchy, `hypr/bindings.lua` also tags the app's window as a terminal, so
 `Super + C` / `Super + V` copy and paste in it the way they do in Ghostty.

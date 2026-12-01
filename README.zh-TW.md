@@ -311,9 +311,10 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
   某台機器：回到上次離開時的 space，沒有的話就到它的第一個 space；那台機器一個 space
   都沒有時才開新的。要改鍵位就編輯 `main.js` 最上面的 `BINDINGS` 表，提示列也是從
   這張表產生的。
-- `layouts/glass.json`：預設版面的複本，背景 80% 不透明。App 還沒開過的機器上，
-  `install.sh` 會把它設成起始版面；其他情況在 Linux 用 `Ctrl + Shift + L`、
-  在 macOS 用 `Cmd + Shift + L` 切換過去。顏色是寫死的色碼，換主題後要自己改檔案裡的 `colors`。
+- `layouts/glass.json`：選用的版面，是預設版面的複本，背景 80% 不透明。App 照樣用
+  自己的版面啟動；要用這個版面，在 Linux 按 `Ctrl + Shift + L`、在 macOS 按
+  `Cmd + Shift + L` 切換過去。顏色是寫死的深色色碼，用淺色或其他主題的話要自己改
+  檔案裡的 `colors`。
 
 在 Omarchy 上，`hypr/bindings.lua` 還會把這個 App 的視窗標成終端機，這樣
 `Super + C` / `Super + V` 在裡面的複製貼上才會跟 Ghostty 一樣。
