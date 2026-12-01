@@ -101,7 +101,7 @@ sudo pacman -S stow git zsh neovim tmux fzf ripgrep fd tree chafa zoxide
 ```bash
 cd ~/dotfiles
 git pull
-./install.sh          # 重新連結新檔案 + 安裝 Brewfile 新增的相依套件
+./install.sh          # 重新連結新檔案 + 提議安裝 Brewfile 新增的相依套件
                       #   （會沿用目前的 tmux/herdr 選擇）
 ```
 

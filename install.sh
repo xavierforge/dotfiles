@@ -8,12 +8,12 @@
 #   ./install.sh --tmux     # 只裝並連結 tmux / tmux only
 #   ./install.sh --both     # 兩個都保留 / keep both
 #
-# 可重複執行（idempotent）：每次都會重新連結所有設定；若有 Homebrew，會補裝
+# 可重複執行（idempotent）：每次都會重新連結所有設定；若有 Homebrew，會提議補裝
 # Brewfile 缺少的套件。遇到既有的「真實檔案」會先自動備份成 .bak-<時間> 再連結。
 # Re-running is safe (idempotent): it re-links every config and, if Homebrew is
-# present, installs anything missing from the Brewfile. Any existing *real* file
-# in the way is backed up to .bak-<timestamp> before linking, so nothing is
-# clobbered.
+# present, offers to install anything missing from the Brewfile. Any existing
+# *real* file in the way is backed up to .bak-<timestamp> before linking, so
+# nothing is clobbered.
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -338,6 +338,19 @@ confirm() {
   esac
 }
 
+# $1 = 問句 / question. 所有安裝（Homebrew、發行版套件、herdr 安裝程式）都走這裡：
+# yes 直接裝、no 一律不裝、ask 只在互動時問（沒有終端機就當作「否」，只印指令）。
+# Every install (Homebrew, distro packages, the herdr installer) goes through
+# this: yes installs, no never does, ask prompts only when interactive (no
+# terminal means "no", so only the command is printed).
+want_install() {
+  case "$INSTALL_DEPS" in
+    yes) return 0 ;;
+    no)  return 1 ;;
+    *)   confirm "$1" ;;
+  esac
+}
+
 # Debian/Ubuntu 只給 fdfind，但 .zshrc 的 fzf 整合找的是 fd。
 # Debian/Ubuntu ship only fdfind, while the fzf integration in .zshrc looks for fd.
 link_fdfind() {
@@ -350,15 +363,28 @@ link_fdfind() {
 
 step "Checking dependencies"
 if [ "$PKG_MGR" = brew ]; then
-  if [ "$INSTALL_DEPS" = no ]; then
-    info "Homebrew found, but skipping the Brewfile (--no-install-deps)"
+  # 印給使用者的指令要自帶 HOMEBREW_DOTFILES_MUX，複製到別的 shell 才會裝對多工器。
+  # The printed command carries HOMEBREW_DOTFILES_MUX, so pasting it into
+  # another shell still installs the right multiplexer.
+  BREW_LINE="HOMEBREW_DOTFILES_MUX=$MUX brew bundle --file=\"$DOTFILES/Brewfile\""
+  # 全都裝好了就不用問，重跑時才不會每次都跳出問題。
+  # Nothing to ask when everything is installed, so re-runs stay quiet.
+  if brew bundle check --file="$DOTFILES/Brewfile" >/dev/null 2>&1; then
+    ok "All Brewfile packages are ready"
   else
-    info "Homebrew found, installing from Brewfile (multiplexer: $MUX)"
-    if brew bundle --file="$DOTFILES/Brewfile"; then
-      ok "All Brewfile packages are ready"
+    warn "Homebrew found, some Brewfile packages are missing (multiplexer: $MUX)"
+    dim "$BREW_LINE"
+    if want_install "Install them now with brew bundle?"; then
+      if brew bundle --file="$DOTFILES/Brewfile"; then
+        ok "All Brewfile packages are ready"
+      else
+        warn "Some Brewfile entries failed (e.g. a font already installed manually)"
+        dim "This does not affect linking below, continuing."
+      fi
+    elif [ "$INSTALL_DEPS" = no ]; then
+      info "Skipping the Brewfile (--no-install-deps)"
     else
-      warn "Some Brewfile entries failed (e.g. a font already installed manually)"
-      dim "This does not affect linking below, continuing."
+      info "Skipping the Brewfile, run the command above to install it"
     fi
   fi
   collect_missing
@@ -383,11 +409,11 @@ else
     INSTALL_LINE="$(install_cmd_for "$MISSING_PKGS")"
     dim "$INSTALL_LINE"
     RUN_IT=no
-    case "$INSTALL_DEPS" in
-      yes) RUN_IT=yes ;;
-      no)  info "Skipping the install (--no-install-deps)" ;;
-      *)   if confirm "Install them now with $PKG_MGR?"; then RUN_IT=yes; fi ;;
-    esac
+    if want_install "Install them now with $PKG_MGR?"; then
+      RUN_IT=yes
+    elif [ "$INSTALL_DEPS" = no ]; then
+      info "Skipping the install (--no-install-deps)"
+    fi
     if [ "$RUN_IT" = yes ]; then
       if sh -c "$INSTALL_LINE"; then
         collect_missing
@@ -434,11 +460,7 @@ if [ "$MUX" != tmux ] && ! command -v herdr >/dev/null 2>&1; then
     dim "  curl -fsSL https://herdr.dev/install.sh | sh"
     HERDR_RUN=no
     if command -v curl >/dev/null 2>&1; then
-      case "$INSTALL_DEPS" in
-        yes) HERDR_RUN=yes ;;
-        no)  ;;
-        *)   if confirm "Run the official herdr installer now?"; then HERDR_RUN=yes; fi ;;
-      esac
+      if want_install "Run the official herdr installer now?"; then HERDR_RUN=yes; fi
     else
       dim "  (curl is not installed, so this run cannot fetch it for you)"
     fi

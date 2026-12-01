@@ -114,7 +114,7 @@ to ask you.
 ```bash
 cd ~/dotfiles
 git pull
-./install.sh          # re-links new files + installs any new Brewfile deps
+./install.sh          # re-links new files + offers any new Brewfile deps
                       #   (keeps your current tmux/herdr choice)
 ```
 
