@@ -360,8 +360,9 @@ input devices; the `[ydotool]` reminder gives the command
 - `layouts/glass.json`: an optional copy of the default layout with an 80%
   opaque background. The app keeps starting on its own layout; switch to this
   one with `Ctrl + Shift + L` on Linux and `Cmd + Shift + L` on macOS. Its
-  colours are fixed dark hex values, so adjust `colors` in the file if you use
-  a light or different theme.
+  colours are fixed dark hex values, so it pins the dark `graphite` theme and
+  stays dark when the system is in light mode; change both `theme` and
+  `colors` in the file for a light or different look.
 
 On Omarchy, `hypr/bindings.lua` also tags the app's window as a terminal, so
 `Super + C` / `Super + V` copy and paste in it the way they do in Ghostty.

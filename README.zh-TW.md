@@ -315,8 +315,9 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
   這張表產生的。
 - `layouts/glass.json`：選用的版面，是預設版面的複本，背景 80% 不透明。App 照樣用
   自己的版面啟動；要用這個版面，在 Linux 按 `Ctrl + Shift + L`、在 macOS 按
-  `Cmd + Shift + L` 切換過去。顏色是寫死的深色色碼，用淺色或其他主題的話要自己改
-  檔案裡的 `colors`。
+  `Cmd + Shift + L` 切換過去。顏色是寫死的深色色碼，所以
+  版面固定用深色的 `graphite` 主題，系統切到淺色模式時也維持深色；要用淺色或其他主題，
+  就把檔案裡的 `theme` 和 `colors` 一起改掉。
 
 在 Omarchy 上，`hypr/bindings.lua` 還會把這個 App 的視窗標成終端機，這樣
 `Super + C` / `Super + V` 在裡面的複製貼上才會跟 Ghostty 一樣。

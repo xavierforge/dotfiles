@@ -185,6 +185,7 @@
     16
   ],
   "window_blur": true,
+  "theme": "graphite",
   "colors": {
     "background": "#17191d00",
     "canvas": "#17191dcc",
