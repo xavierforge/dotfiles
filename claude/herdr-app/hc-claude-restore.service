@@ -1,0 +1,10 @@
+[Unit]
+Description=Resume Claude Code sessions in herdr-core terminals after login
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hc-claude-restore --wait 600
+
+[Install]
+WantedBy=graphical-session.target

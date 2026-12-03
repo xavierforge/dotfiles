@@ -3,10 +3,11 @@
 # 在 macOS 或 Linux（含 WSL）上安裝/更新這份 dotfiles
 # Bootstrap / update these dotfiles on macOS / Linux (incl. WSL).
 #
-#   ./install.sh            # 沿用目前已連結的選擇 / keep what is linked
-#   ./install.sh --herdr    # 只裝並連結 herdr / herdr only
-#   ./install.sh --tmux     # 只裝並連結 tmux / tmux only
-#   ./install.sh --both     # 兩個都保留 / keep both
+#   ./install.sh                     # 沿用目前已連結的選擇 / keep what is linked
+#   ./install.sh --herdr             # 只要 herdr / herdr only
+#   ./install.sh --herdr --tmux      # 可以任意組合 / any combination
+#   ./install.sh --herdr-app --tmux  # herdr 桌面版加 tmux / desktop app plus tmux
+#   ./install.sh --both              # 等於 --herdr --tmux / same as --herdr --tmux
 #
 # 可重複執行（idempotent）：每次都會重新連結所有設定；若有 Homebrew，會提議補裝
 # Brewfile 缺少的套件。遇到既有的「真實檔案」會先自動備份成 .bak-<時間> 再連結。
@@ -50,8 +51,10 @@ free_backup_path() {
   printf '%s\n' "$cand"
 }
 
-# 兩個多工器各自的「代表性連結」，偵測與清理都看這兩個路徑。
+# 兩個多工器各自的「代表性連結」，偵測與清理都看這兩個路徑。herdr-app 的偵測另見
+# detect_mux。
 # The representative link for each multiplexer; detection and cleanup use these.
+# herdr-app is detected separately, see detect_mux.
 TMUX_LINK="$HOME/.config/tmux"
 HERDR_LINK="$HOME/.config/herdr/config.toml"
 DEFAULT_MUX="herdr"
@@ -66,11 +69,11 @@ DEFAULT_MUX="herdr"
 OMARCHY_DIR="${OMARCHY_PATH:-/usr/share/omarchy}"
 if [ -d "$OMARCHY_DIR" ]; then IS_OMARCHY=yes; else IS_OMARCHY=no; fi
 
-# herdr-app/ 在 Omarchy 與 macOS 都會連結，但鍵位不同：Omarchy 用 keys.linux.json，
-# macOS 用 keys.macos.json。其他機器留空，代表整個 herdr-app/ 跳過。
-# herdr-app/ is linked on Omarchy and macOS, each with its own keymap:
-# keys.linux.json on Omarchy, keys.macos.json on macOS. Empty on any other
-# machine, which means herdr-app/ is skipped.
+# herdr-app（桌面版）要選了才連結，而且只有 Omarchy 與 macOS 有鍵位：Omarchy 用
+# keys.linux.json，macOS 用 keys.macos.json。其他機器留空，選了也只會警告並跳過。
+# herdr-app (the desktop app) is linked only when chosen, and only Omarchy and
+# macOS have a keymap for it: keys.linux.json on Omarchy, keys.macos.json on
+# macOS. Empty on any other machine, where choosing it only warns and skips it.
 if [ "$IS_OMARCHY" = yes ]; then
   HERDR_APP_KEYMAP=linux
 elif [ "$(uname -s)" = Darwin ]; then
@@ -82,13 +85,15 @@ HERDR_APP_KEYS_LINK="$HOME/.config/herdr-app/keys.json"
 
 usage() {
   cat <<'EOF'
-Usage: ./install.sh [--herdr | --tmux | --both] [--install-deps | --no-install-deps]
-                    [--claude | --no-claude]
+Usage: ./install.sh [--herdr] [--tmux] [--herdr-app] [--both]
+                    [--install-deps | --no-install-deps] [--claude | --no-claude]
 
 Options:
-  --herdr             Set up herdr as the terminal multiplexer.
-  --tmux              Set up tmux instead.
-  --both              Keep both linked and installed.
+  --herdr             Set up herdr, the terminal multiplexer.
+  --tmux              Set up tmux.
+  --herdr-app         Set up the Herdr desktop app (Omarchy and macOS only), plus
+                      Claude session restore when the Claude setup is on.
+  --both              Same as --herdr --tmux (kept for older scripts).
   --install-deps      Install missing tools without asking (uses sudo).
   --no-install-deps   Never install anything, only report what is missing.
   --claude            Also apply the author's Claude Code setup: settings baseline,
@@ -97,14 +102,13 @@ Options:
   --no-claude         Skip it for this run; nothing already applied is undone.
   -h, --help          Show this help.
 
-With no option the script keeps whatever is already linked, so re-running it as
-an updater never changes your setup. On a fresh machine it asks, or picks herdr
-when it cannot (no terminal attached). DOTFILES_MUX=<tmux|herdr|both> does the
-same job for scripted runs; a flag wins over the variable.
-
---both is not the same as running with no option: no option means "keep the
-current setup", --both means "make it both", which re-links the multiplexer you
-previously dropped.
+herdr, tmux and herdr-app are independent: combine the flags for any set, e.g.
+--herdr-app --tmux. Passing any of them sets up exactly that set and unlinks the
+rest. With none the script keeps whatever is already linked, so re-running it
+as an updater never changes your setup. On a fresh machine it asks, or picks
+herdr when it cannot (no terminal attached). DOTFILES_MUX takes the same names
+as a comma list (e.g. DOTFILES_MUX=herdr-app,tmux; "both" still means
+herdr,tmux) for scripted runs; a flag wins over the variable.
 
 Switching only ever removes symlinks that point into this repo. Your tmux
 plugins, herdr session files and any real config file are left untouched.
@@ -136,47 +140,94 @@ links_into_dotfiles() {
   return 1
 }
 
-# 從「目前連結了什麼」反推選擇，所以重跑 install.sh 更新時不會擅自換掉多工器。
-# Infer the choice from what is already linked, so running this as an updater
-# never silently switches multiplexers on you.
-detect_mux() {
-  local have_tmux=no have_herdr=no
-  if links_into_dotfiles "$TMUX_LINK";  then have_tmux=yes;  fi
-  if links_into_dotfiles "$HERDR_LINK"; then have_herdr=yes; fi
-  if [ "$have_tmux" = yes ] && [ "$have_herdr" = yes ]; then
-    printf 'both\n'
-  elif [ "$have_tmux" = yes ]; then
-    printf 'tmux\n'
-  elif [ "$have_herdr" = yes ]; then
-    printf 'herdr\n'
-  fi
-}
+# herdr、tmux、herdr-app 是三個獨立的開關，可任意組合。
+# herdr, tmux and herdr-app are three independent toggles, in any combination.
+USE_HERDR=no; USE_TMUX=no; USE_HERDR_APP=no
 
-# 問題寫到 stderr，答案才不會混進 $(ask_mux) 的輸出。
-# Prompt on stderr so only the answer lands in $(ask_mux).
-ask_mux() {
-  local reply
-  {
-    printf '\n'
-    printf 'Which terminal multiplexer should this machine use?\n'
-    printf '  1) herdr  (default)\n'
-    printf '  2) tmux\n'
-    printf '  3) both\n'
-    printf 'Choice [1]: '
-  } >&2
-  if ! read -r reply; then reply=""; fi
-  reply="${reply%$'\r'}"   # 從 pty 進來的輸入可能帶 CR / input via a pty may carry CR
-  case "$reply" in
-    ""|1|herdr) printf 'herdr\n' ;;
-    2|tmux)     printf 'tmux\n'  ;;
-    3|both)     printf 'both\n'  ;;
+# $1 = herdr、tmux、herdr-app，或 both（等於 herdr 加 tmux，給舊的指令用）
+# $1 = herdr, tmux, herdr-app, or both (herdr plus tmux, for older scripts)
+select_mux() {
+  case "$1" in
+    herdr)     USE_HERDR=yes ;;
+    tmux)      USE_TMUX=yes ;;
+    herdr-app) USE_HERDR_APP=yes ;;
+    both)      USE_HERDR=yes; USE_TMUX=yes ;;
     *) return 1 ;;
   esac
 }
 
-# ---------- 1. 選擇終端多工器 / Pick the terminal multiplexer ----------
-MUX="${DOTFILES_MUX:-}"
-MUX_SOURCE="DOTFILES_MUX"
+# $1 = 逗號或空白分隔的清單 / a comma or space separated list
+select_mux_list() {
+  local item
+  for item in $(printf '%s' "$1" | tr ',' ' '); do
+    select_mux "$item" || return 1
+  done
+}
+
+# 目前選了哪些，固定順序、逗號分隔；Brewfile 與訊息都用這個格式。
+# The current selection as a comma list in a fixed order, the format both the
+# Brewfile and the messages use.
+mux_list() {
+  local l=""
+  if [ "$USE_HERDR" = yes ];     then l="$l,herdr";     fi
+  if [ "$USE_TMUX" = yes ];      then l="$l,tmux";      fi
+  if [ "$USE_HERDR_APP" = yes ]; then l="$l,herdr-app"; fi
+  printf '%s\n' "${l#,}"
+}
+
+# 從「目前連結了什麼」反推選擇，所以重跑 install.sh 更新時不會擅自換掉設定。
+# herdr-app 看 keys.json 或 stow 連的 mod 檔：keys.json 可能是使用者自己的連結，
+# 但 mod 仍然是這個 repo 連的。以前在 Omarchy 與 macOS 上自動連結的機器也因此會被
+# 認出來，不用加參數就保留。有找到任何一項就回傳 0。
+# Infer the choice from what is already linked, so running this as an updater
+# never silently changes your setup. herdr-app counts when keys.json or the
+# stowed mod file links here: keys.json may be the user's own link while the
+# mod still comes from this repo. Machines where older versions linked it
+# automatically (Omarchy, macOS) are recognised the same way and keep it with no
+# flag. Returns 0 when anything was found.
+detect_mux() {
+  if links_into_dotfiles "$TMUX_LINK";  then USE_TMUX=yes;  fi
+  if links_into_dotfiles "$HERDR_LINK"; then USE_HERDR=yes; fi
+  if links_into_dotfiles "$HERDR_APP_KEYS_LINK" \
+     || links_into_dotfiles "$HOME/.config/herdr-app/mods/prefix/main.js"; then
+    USE_HERDR_APP=yes
+  fi
+  [ -n "$(mux_list)" ]
+}
+
+# 問題寫到 stderr，答案（逗號分隔的名稱）才不會混進 $(ask_mux) 的輸出。沒有鍵位的
+# 平台不列 herdr-app。
+# Prompt on stderr so only the answer (a comma list of names) lands in
+# $(ask_mux). herdr-app is not offered where it has no keymap.
+ask_mux() {
+  local reply item out=""
+  {
+    printf '\n'
+    printf 'Which do you use? (several allowed, e.g. 1,3)\n'
+    printf '  1) herdr      terminal multiplexer (default)\n'
+    printf '  2) tmux\n'
+    if [ -n "$HERDR_APP_KEYMAP" ]; then
+      printf '  3) herdr-app  desktop app (with Claude session restore)\n'
+    fi
+    printf 'Choice [1]: '
+  } >&2
+  if ! read -r reply; then reply=""; fi
+  reply="${reply%$'\r'}"   # 從 pty 進來的輸入可能帶 CR / input via a pty may carry CR
+  [ -n "$reply" ] || reply=1
+  for item in $(printf '%s' "$reply" | tr ',' ' '); do
+    case "$item" in
+      1) item=herdr ;;
+      2) item=tmux ;;
+      3) [ -n "$HERDR_APP_KEYMAP" ] || return 1; item=herdr-app ;;
+    esac
+    out="$out,$item"
+  done
+  printf '%s\n' "${out#,}"
+}
+
+# ---------- 1. 選擇 herdr、tmux、herdr-app / Pick herdr, tmux, herdr-app ----------
+MUX_ENV="${DOTFILES_MUX:-}"
+MUX_FLAGS=""
 # yes = 直接裝，no = 完全不裝，ask = 互動時才問（非互動等於 no）
 # yes = install without asking, no = never install, ask = prompt when interactive
 INSTALL_DEPS="${DOTFILES_INSTALL_DEPS:-ask}"
@@ -185,9 +236,7 @@ INSTALL_DEPS="${DOTFILES_INSTALL_DEPS:-ask}"
 CLAUDE_SETUP="${DOTFILES_CLAUDE:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --tmux)  MUX="tmux";  MUX_SOURCE="--tmux";  shift ;;
-    --herdr) MUX="herdr"; MUX_SOURCE="--herdr"; shift ;;
-    --both)  MUX="both";  MUX_SOURCE="--both";  shift ;;
+    --tmux|--herdr|--herdr-app|--both) MUX_FLAGS="$MUX_FLAGS,${1#--}"; shift ;;
     --install-deps)    INSTALL_DEPS="yes"; shift ;;
     --no-install-deps) INSTALL_DEPS="no";  shift ;;
     --claude)          CLAUDE_SETUP="yes"; shift ;;
@@ -212,33 +261,56 @@ case "$CLAUDE_SETUP" in
   *) err "Unknown value in DOTFILES_CLAUDE: $CLAUDE_SETUP (expected yes or no)"; exit 2 ;;
 esac
 
-case "$MUX" in
-  tmux|herdr|both|"") ;;
-  *) err "Unknown multiplexer in DOTFILES_MUX: $MUX (expected tmux, herdr or both)"; exit 2 ;;
-esac
-
-step "Choosing the terminal multiplexer"
-if [ -n "$MUX" ]; then
-  info "Using $MUX (from $MUX_SOURCE)"
-else
-  MUX="$(detect_mux)"
-  if [ -n "$MUX" ]; then
-    info "Keeping the current setup: $MUX"
-    dim "Switch with: ./install.sh --herdr | --tmux | --both"
-  elif [ -t 0 ]; then
-    MUX="$(ask_mux)" || { err "Please answer 1, 2 or 3."; exit 2; }
-    info "Using $MUX"
-  else
-    MUX="$DEFAULT_MUX"
-    info "Nothing linked yet and no terminal to ask on, defaulting to $MUX"
-    dim "Choose explicitly with: ./install.sh --herdr | --tmux | --both"
+step "Choosing herdr, tmux and herdr-app"
+MUX_HINT="Change with flags, any combination: ./install.sh --herdr --tmux --herdr-app"
+if [ -n "$MUX_FLAGS" ]; then
+  select_mux_list "${MUX_FLAGS#,}"
+  info "Using $(mux_list) (from the command line)"
+elif [ -n "$MUX_ENV" ]; then
+  if ! select_mux_list "$MUX_ENV" || [ -z "$(mux_list)" ]; then
+    err "Unknown value in DOTFILES_MUX: $MUX_ENV (expected a comma list of herdr, tmux, herdr-app, or both)"
+    exit 2
   fi
+  info "Using $(mux_list) (from DOTFILES_MUX)"
+elif detect_mux; then
+  info "Keeping the current setup: $(mux_list)"
+  dim "$MUX_HINT"
+elif [ -t 0 ]; then
+  if ! MUX_REPLY="$(ask_mux)" || ! select_mux_list "$MUX_REPLY"; then
+    err "Please answer with the numbers listed, e.g. 1 or 1,3."
+    exit 2
+  fi
+  info "Using $(mux_list)"
+else
+  select_mux "$DEFAULT_MUX"
+  info "Nothing linked yet and no terminal to ask on, defaulting to $DEFAULT_MUX"
+  dim "$MUX_HINT"
 fi
-# Brewfile 讀這個變數決定要裝哪個多工器。名字一定要有 HOMEBREW_ 前綴，
-# 使用者端則是 DOTFILES_MUX，不要混淆。
+
+# herdr-app 沒有這個平台的鍵位就跳過：不連結也不拆，其他選擇照常進行。只選了它的話
+# 這一輪什麼都做不了，與其把其他連結拆掉，不如直接停下來。
+# Without a keymap for this platform herdr-app is skipped: neither linked nor
+# unlinked, and the rest of the selection goes ahead. When it was the only
+# choice there is nothing to do, so stop rather than unlink everything else.
+HERDR_APP_SKIPPED=no
+if [ "$USE_HERDR_APP" = yes ] && [ -z "$HERDR_APP_KEYMAP" ]; then
+  USE_HERDR_APP=no
+  HERDR_APP_SKIPPED=yes
+  if [ -z "$(mux_list)" ]; then
+    err "herdr-app has a keymap only for Omarchy and macOS, and nothing else was chosen; nothing changed."
+    dim "Pick something else too, e.g. ./install.sh --herdr"
+    exit 2
+  fi
+  warn "Skipping herdr-app: its keymap exists only for Omarchy and macOS (continuing with $(mux_list))"
+fi
+MUX="$(mux_list)"
+
+# Brewfile 讀這個變數決定要裝哪個多工器（逗號分隔的清單）。名字一定要有 HOMEBREW_
+# 前綴，使用者端則是 DOTFILES_MUX，不要混淆。
 # 否則 brew 會在評估 Brewfile 前把它從環境裡濾掉。
-# The Brewfile reads this to pick packages. The HOMEBREW_ prefix is mandatory:
-# brew scrubs other custom variables from the environment before evaluating it.
+# The Brewfile reads this comma list to pick packages. The HOMEBREW_ prefix is
+# mandatory: brew scrubs other custom variables from the environment before
+# evaluating it.
 export HOMEBREW_DOTFILES_MUX="$MUX"
 
 # ---------- 2. 依賴套件 / Dependencies ----------
@@ -258,7 +330,7 @@ chafa|chafa|chafa|chafa|chafa|chafa|chafa
 zoxide|zoxide|zoxide|zoxide|zoxide|zoxide|zoxide
 jq|jq|jq|jq|jq|jq|jq
 EOF
-  if [ "$MUX" = tmux ] || [ "$MUX" = both ]; then
+  if [ "$USE_TMUX" = yes ]; then
     printf 'tmux|tmux|tmux|tmux|tmux|tmux|tmux\n'
   fi
   # hypr/bindings.lua 的捲動模式（SUPER + '）靠 ydotool 送滾輪事件，只有 Omarchy 用得到。
@@ -390,7 +462,7 @@ if [ "$PKG_MGR" = brew ]; then
   if brew bundle check --file="$DOTFILES/Brewfile" >/dev/null 2>&1; then
     ok "All Brewfile packages are ready"
   else
-    warn "Homebrew found, some Brewfile packages are missing (multiplexer: $MUX)"
+    warn "Homebrew found, some Brewfile packages are missing (selection: $MUX)"
     dim "$BREW_LINE"
     if want_install "Install them now with brew bundle?"; then
       if brew bundle --file="$DOTFILES/Brewfile"; then
@@ -469,8 +541,8 @@ if ! command -v uv >/dev/null 2>&1; then
   dim "  $UV_CMD"
   todo "uv  ->  $UV_CMD"
 fi
-if [ "$MUX" != tmux ] && ! command -v herdr >/dev/null 2>&1; then
-  warn "herdr is missing, and it is the multiplexer this run links"
+if [ "$USE_HERDR" = yes ] && ! command -v herdr >/dev/null 2>&1; then
+  warn "herdr is missing, and this run links its config"
   if [ "$PKG_MGR" = brew ]; then
     dim "  brew install herdr"
     todo "herdr  ->  brew install herdr"
@@ -550,32 +622,27 @@ else
 fi
 
 # ---------- 4. 建立設定檔連結 / Symlink the configs ----------
-# 沒被選到的多工器直接讓 stow 跳過，其設定就不會出現在 ~/.config。
-# Hide the multiplexer that was not picked, so its config never reaches ~/.config.
-# 陣列可能是空的（both），bash 3.2 在 set -u 下需要 ${a[@]+"${a[@]}"} 這種寫法。
-# The array can be empty (both); bash 3.2 under set -u needs the ${a[@]+...} guard.
+# 沒被選到的 herdr、tmux、herdr-app 直接讓 stow 跳過，其設定就不會出現在 ~/.config。
+# Hide whatever of herdr, tmux and herdr-app was not picked, so its config never
+# reaches ~/.config.
+# 陣列可能是空的（全選又是 Omarchy），bash 3.2 在 set -u 下需要 ${a[@]+"${a[@]}"} 這種寫法。
+# The array can be empty (all picked on Omarchy); bash 3.2 under set -u needs the
+# ${a[@]+...} guard.
 STOW_IGNORE=()
-case "$MUX" in
-  herdr) STOW_IGNORE=(--ignore='^tmux$')  ;;
-  tmux)  STOW_IGNORE=(--ignore='^herdr$') ;;
-esac
+if [ "$USE_HERDR" = no ];     then STOW_IGNORE+=(--ignore='^herdr$');     fi
+if [ "$USE_TMUX" = no ];      then STOW_IGNORE+=(--ignore='^tmux$');      fi
+if [ "$USE_HERDR_APP" = no ]; then STOW_IGNORE+=(--ignore='^herdr-app$'); fi
 # 不是 Omarchy 就連 hypr/、fcitx5/ 一起跳過（見上方 IS_OMARCHY）。
-# herdr-app/ 在 Omarchy 與 macOS 都連結（各用自己的鍵位），其他機器才跳過。
 # Skip hypr/ and fcitx5/ unless this is Omarchy (see IS_OMARCHY above).
-# herdr-app/ is linked on Omarchy and macOS (each with its own keymap) and
-# skipped only on other machines.
 if [ "$IS_OMARCHY" = no ]; then
   STOW_IGNORE+=(--ignore='^hypr$' --ignore='^fcitx5$')
-fi
-if [ -z "$HERDR_APP_KEYMAP" ]; then
-  STOW_IGNORE+=(--ignore='^herdr-app$')
 fi
 # Herdr 桌面版會把執行期檔案寫進 ~/.config/herdr-app（每個 mod 資料夾裡也會）。
 # 先建好真實目錄，stow 才會逐檔連結，而不是把整個目錄連進 repo。
 # The Herdr desktop app writes runtime files into ~/.config/herdr-app (and
 # into every mod folder). Create the real directories first so stow links
 # file by file instead of folding a whole directory into this repo.
-if [ -n "$HERDR_APP_KEYMAP" ]; then
+if [ "$USE_HERDR_APP" = yes ]; then
   mkdir -p "$HOME/.config/herdr-app/layouts" "$HOME/.config/herdr-app/mods/prefix"
 fi
 
@@ -680,7 +747,7 @@ mkdir -p "$HOME/.config"
 # as a real directory first so stow links just config.toml inside it; otherwise on
 # a fresh machine stow folds the whole directory into one symlink into this repo
 # and herdr's runtime files end up inside the dotfiles tree.
-if [ "$MUX" != tmux ]; then
+if [ "$USE_HERDR" = yes ]; then
   mkdir -p "$HOME/.config/herdr"
 fi
 # 同理，~/.config/hypr 裡還有 Omarchy 產生的 monitors.lua、input.lua 等機器專屬
@@ -704,7 +771,7 @@ link_pkg "zsh" "$HOME"         "home-level zsh configs"
 # The app reads only ~/.config/herdr-app/keys.json, and one package cannot hold
 # two files with that name, so stow skips them (see .stow-local-ignore) and this
 # links the platform's keymap instead.
-if [ -n "$HERDR_APP_KEYMAP" ]; then
+if [ "$USE_HERDR_APP" = yes ]; then
   # 指向別處的連結是使用者自己的鍵位，不替換，只提醒；不存在、指向本 repo（例如換了平台）
   # 或是真實檔案（先備份）才連結。
   # A link pointing elsewhere is the user's own keymap: leave it and remind.
@@ -746,19 +813,28 @@ for stale in .git .gitignore .neoconf.json; do
     "Removed a leftover $stale link that stow no longer creates"
 done
 
-# 換過選擇的話，把上一個多工器留下的連結收掉。
-# Clean up the link the previous choice left behind, if the choice changed.
-case "$MUX" in
-  herdr)
-    unlink_if_ours "$TMUX_LINK" "Unlinked the tmux config, herdr is the multiplexer now"
-    ;;
-  tmux)
-    unlink_if_ours "$HERDR_LINK" "Unlinked the herdr config, tmux is the multiplexer now"
-    # 只有在目錄已空（沒有 socket/log/session.json）時才會成功
-    # Succeeds only when the dir is empty (no socket, log or session.json left)
-    rmdir "$HOME/.config/herdr" 2>/dev/null || true
-    ;;
-esac
+# 換過選擇的話，把沒選到的項目留下的連結收掉。
+# Clean up the links of whatever is no longer picked, if the choice changed.
+if [ "$USE_TMUX" = no ]; then
+  unlink_if_ours "$TMUX_LINK" "Unlinked the tmux config, tmux is not selected"
+fi
+if [ "$USE_HERDR" = no ]; then
+  unlink_if_ours "$HERDR_LINK" "Unlinked the herdr config, herdr is not selected"
+  # 只有在目錄已空（沒有 socket/log/session.json）時才會成功
+  # Succeeds only when the dir is empty (no socket, log or session.json left)
+  rmdir "$HOME/.config/herdr" 2>/dev/null || true
+fi
+# herdr-app 的連結就是 repo 裡 herdr-app/ 底下的每一項，加上 keys.json。目錄留著：
+# app 自己的執行期檔案也在裡面。因為沒有鍵位而跳過時（HERDR_APP_SKIPPED）完全不動。
+# herdr-app's links are every entry under herdr-app/ in the repo, plus
+# keys.json. The directories stay: the app's own runtime files live there too.
+# Left completely alone when skipped for lack of a keymap (HERDR_APP_SKIPPED).
+if [ "$USE_HERDR_APP" = no ] && [ "$HERDR_APP_SKIPPED" = no ]; then
+  unlink_if_ours "$HERDR_APP_KEYS_LINK" "Unlinked the herdr-app keymap, herdr-app is not selected"
+  while IFS= read -r rel; do
+    unlink_if_ours "$HOME/.config/herdr-app/$rel" "Unlinked a herdr-app config, herdr-app is not selected"
+  done < <(cd "$DOTFILES/herdr-app" && find . -mindepth 1 ! -name 'keys.*.json' | sed 's|^\./||')
+fi
 
 # ---------- 5. ssh 連線復用的 socket 目錄 / ssh ControlMaster socket dir ----------
 # ~/.ssh/config 不在這個 repo 裡。若它（或 ~/.ssh/config.d/ 底下可能被 Include 的檔案）
@@ -795,33 +871,102 @@ if uses_ssh_sockets; then
 fi
 
 # ---------- 6. Claude Code 設定 / Claude Code settings ----------
-# claude/settings.json 只放該在每台機器都一樣的鍵（attribution、herdr hook、外掛……），
-# 不是完整設定檔。Claude Code 的 user 層沒有 local 覆寫檔，所以不能用符號連結：連過去
-# 之後本機才有的 model、statusLine 等鍵就會被 repo 那份蓋掉。改成把 repo 的鍵合併進
-# 本機檔案：repo 有的鍵以 repo 為準，本機多出來的鍵原樣保留，兩邊都有的物件遞迴合併。
+# claude/settings.json 只放該在每台機器都一樣的鍵（attribution、外掛……），不是完整設定檔。
+# Claude Code 的 user 層沒有 local 覆寫檔，所以不能用符號連結：連過去之後本機才有的
+# model、statusLine 等鍵就會被 repo 那份蓋掉。改成把 repo 的鍵合併進本機檔案：repo 有的
+# 鍵以 repo 為準，本機多出來的鍵原樣保留，兩邊都有的物件遞迴合併。
 # claude/settings.json holds only the keys that should match on every machine
-# (attribution, the herdr hook, plugins...), not a full settings file. Claude Code
-# has no user-level local override file, so a symlink would let the repo copy
-# wipe machine-only keys such as model or statusLine. Instead the repo keys are
+# (attribution, plugins...), not a full settings file. Claude Code has no
+# user-level local override file, so a symlink would let the repo copy wipe
+# machine-only keys such as model or statusLine. Instead the repo keys are
 # merged into the local file: repo keys win, keys that exist only locally are
 # kept as they are, and objects present on both sides merge recursively.
+#
+# 這個合併（jq 的 *）會把陣列整個換掉，所以 baseline 裡不能有陣列。hook 都是陣列，
+# 因此每組 hook 各放一個片段 claude/<名稱>/hooks.json，合併完再逐項處理，模式由
+# hook_mode 依選擇決定：add 只補上還沒有的項目（比對 command），remove 只刪掉每個
+# hook 都屬於這個片段的項目，keep 不動。使用者自己的項目（包括混了我們 command 的
+# 項目）一律保留。
+# That merge (jq's *) replaces arrays whole, so the baseline must hold no
+# arrays. Hooks are arrays, so each set of hooks is a fragment of its own,
+# claude/<name>/hooks.json, applied entry by entry after the merge in the mode
+# hook_mode derives from the selection: add appends only the entries that are
+# not there yet (matched by command), remove drops only entries whose every
+# hook belongs to that fragment, keep does nothing. The user's own entries
+# (including any that mix one of our commands with theirs) are always kept.
+CLAUDE_HOOK_FRAGMENTS="herdr herdr-app"
+
+# $1 = 片段名稱 / fragment name. herdr-app 的模式見 7b 的 RESTORE_HOOKS。
+# herdr-app's mode is RESTORE_HOOKS, see 7b.
+hook_mode() {
+  case "$1" in
+    herdr)     if [ "$USE_HERDR" = yes ]; then echo add; else echo remove; fi ;;
+    herdr-app) echo "$RESTORE_HOOKS" ;;
+  esac
+}
+
+# 所有片段加上各自的模式，組成 $frags 給下面的 filter 用。
+# Every fragment with its mode, as the $frags array the filter below takes.
+claude_hook_frags() {
+  local name
+  for name in $CLAUDE_HOOK_FRAGMENTS; do
+    jq -c --arg mode "$(hook_mode "$name")" '{mode: $mode, hooks}' "$DOTFILES/claude/$name/hooks.json"
+  done | jq -sc .
+}
+
+CLAUDE_HOOKS_FILTER='
+  def apply($f):
+    [$f.hooks[][].hooks[].command] as $ours
+    | if $f.mode == "add" then
+        reduce ($f.hooks | to_entries[]) as $ev (.;
+          reduce $ev.value[] as $entry (.;
+            [.hooks[$ev.key][]?.hooks[]?.command] as $have
+            | if all($entry.hooks[].command; IN($have[])) then .
+              else .hooks[$ev.key] = ((.hooks[$ev.key] // []) + [$entry]) end))
+      elif $f.mode == "remove" then
+        reduce ($f.hooks | keys[]) as $k (.;
+          if .hooks[$k]? == null then .
+          else .hooks[$k] |= map(select(
+                   (.hooks | type) == "array" and (.hooks | length) > 0
+                   and all(.hooks[]; .command | IN($ours[])) | not))
+               | if (.hooks[$k] | length) == 0 then del(.hooks[$k]) else . end
+          end)
+      else . end;
+  reduce $frags[] as $f (.; apply($f))'
+
 merge_claude_settings() {
+local name wants_hooks=no
 step "Merging Claude Code settings"
 CLAUDE_SETTINGS="$HOME/.claude/settings.json"
 CLAUDE_BASELINE="$DOTFILES/claude/settings.json"
-if [ ! -e "$CLAUDE_SETTINGS" ]; then
+for name in $CLAUDE_HOOK_FRAGMENTS; do
+  if [ "$(hook_mode "$name")" = add ]; then wants_hooks=yes; fi
+done
+if ! command -v jq >/dev/null 2>&1; then
+  if [ ! -e "$CLAUDE_SETTINGS" ]; then
+    mkdir -p "$HOME/.claude"
+    cp "$CLAUDE_BASELINE" "$CLAUDE_SETTINGS"
+    chmod 600 "$CLAUDE_SETTINGS"
+    ok "Created ~/.claude/settings.json from claude/settings.json"
+    if [ "$wants_hooks" = yes ]; then
+      warn "jq is missing, so the hooks (herdr, session restore) were not added"
+      todo "jq  ->  $(install_cmd_for jq)"
+    fi
+  else
+    warn "jq is missing, so claude/settings.json was not merged into ~/.claude/settings.json"
+    todo "jq  ->  $(install_cmd_for jq)"
+  fi
+elif [ ! -e "$CLAUDE_SETTINGS" ]; then
   mkdir -p "$HOME/.claude"
-  cp "$CLAUDE_BASELINE" "$CLAUDE_SETTINGS"
+  jq --argjson frags "$(claude_hook_frags)" "$CLAUDE_HOOKS_FILTER" "$CLAUDE_BASELINE" >"$CLAUDE_SETTINGS"
   chmod 600 "$CLAUDE_SETTINGS"
-  ok "Created ~/.claude/settings.json from claude/settings.json"
-elif ! command -v jq >/dev/null 2>&1; then
-  warn "jq is missing, so claude/settings.json was not merged into ~/.claude/settings.json"
-  todo "jq  ->  $(install_cmd_for jq)"
+  ok "Created ~/.claude/settings.json from claude/settings.json and the hooks"
 elif ! current="$(jq -c . "$CLAUDE_SETTINGS" 2>&1)"; then
   warn "~/.claude/settings.json is not valid JSON, left untouched"
   dim "$current"
 else
-  merged="$(jq -s '.[0] * .[1]' "$CLAUDE_SETTINGS" "$CLAUDE_BASELINE")"
+  merged="$(jq -s '.[0] * .[1]' "$CLAUDE_SETTINGS" "$CLAUDE_BASELINE" \
+            | jq --argjson frags "$(claude_hook_frags)" "$CLAUDE_HOOKS_FILTER")"
   if [ "$(printf '%s' "$merged" | jq -c .)" = "$current" ]; then
     ok "~/.claude/settings.json already has every key from claude/settings.json"
   else
@@ -941,9 +1086,119 @@ if [ -d "$SKILLS_DIR/skills" ]; then
 fi
 }
 
+# ---------- 7b. herdr-app 的 Claude session restore / Claude session restore for herdr-app ----------
+# herdr-app 的每個終端機都跑在 herdr-core（hc）裡；重開機後只回來一個空 shell。
+# hc-claude-session.sh（Claude Code hook）把 session id 標在終端機上，登入時
+# hc-claude-restore 在回到 shell 的終端機裡打 `claude --resume <id>`。三個檔案放在
+# claude/herdr-app/，在 Linux 由 systemd user unit、在 macOS 由 LaunchAgent 於登入時執行。
+# Every herdr-app terminal runs in herdr-core (hc); after a reboot each comes
+# back as a plain shell. hc-claude-session.sh (a Claude Code hook) labels the
+# terminal with its session id, and at login hc-claude-restore types
+# `claude --resume <id>` into the terminals that are back at a shell. The files
+# live in claude/herdr-app/, run at login by a systemd user unit on Linux and a
+# LaunchAgent on macOS.
+#
+# 只在選了 herdr-app 且 Claude 設定開著時安裝；取消 herdr-app（Claude 設定開著）時
+# 移除，只動指向本 repo 的連結、內容與 repo 相同的 LaunchAgent，以及上面的兩個 hook
+# 項目。--no-claude 照既有規則什麼都不拆；因為沒有鍵位而跳過 herdr-app 時也不動。
+# Installed only when herdr-app is picked with the Claude setup on. Removed when
+# herdr-app is deselected (Claude setup on), touching only links into this
+# repo, a LaunchAgent identical to the repo copy, and the two hook entries
+# above. --no-claude undoes nothing, as everywhere else; neither does skipping
+# herdr-app for lack of a keymap.
+RESTORE_SRC="$DOTFILES/claude/herdr-app"
+RESTORE_HOOK="$HOME/.claude/hooks/hc-claude-session.sh"
+RESTORE_BIN="$HOME/.local/bin/hc-claude-restore"
+RESTORE_UNIT="hc-claude-restore.service"
+RESTORE_UNIT_LINK="$HOME/.config/systemd/user/$RESTORE_UNIT"
+RESTORE_PLIST_NAME="local.hc-claude-restore.plist"
+RESTORE_PLIST="$HOME/Library/LaunchAgents/$RESTORE_PLIST_NAME"
+if [ "$USE_HERDR_APP" = yes ]; then
+  RESTORE_HOOKS=add
+elif [ "$HERDR_APP_SKIPPED" = yes ]; then
+  RESTORE_HOOKS=keep
+else
+  RESTORE_HOOKS=remove
+fi
+
+# 跟 repo 內容一模一樣的真實檔案（例如先手動複製過去的）直接換成連結，不必備份。
+# A real file identical to the repo copy (say, copied by hand earlier) is
+# replaced by the link without a backup.
+link_restore_file() {
+  if [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2"; then rm -f "$2"; fi
+  link_file "$1" "$2"
+}
+
+install_session_restore() {
+  local state bak
+  step "Setting up Claude session restore for herdr-app"
+  mkdir -p "$HOME/.claude/hooks" "$HOME/.local/bin"
+  link_restore_file "$RESTORE_SRC/hc-claude-session.sh" "$RESTORE_HOOK"
+  link_restore_file "$RESTORE_SRC/hc-claude-restore" "$RESTORE_BIN"
+  if [ "$HERDR_APP_KEYMAP" = macos ]; then
+    # launchd 登入時不一定載入符號連結的 plist，所以複製一份。這裡不 load：
+    # RunAtLoad 會立刻執行，往終端機裡打字。下次登入才生效。
+    # launchd may skip a symlinked plist at login, so copy it. Not loaded here:
+    # RunAtLoad would run it right away and type into terminals. It applies
+    # from the next login.
+    mkdir -p "$HOME/Library/LaunchAgents"
+    if ! cmp -s "$RESTORE_SRC/$RESTORE_PLIST_NAME" "$RESTORE_PLIST"; then
+      if [ -e "$RESTORE_PLIST" ] || [ -L "$RESTORE_PLIST" ]; then
+        bak="$(free_backup_path "$RESTORE_PLIST.$BACKUP_SUFFIX")"
+        mv "$RESTORE_PLIST" "$bak"
+        warn "Backed up existing $(short "$RESTORE_PLIST")  ->  $(basename "$bak")"
+        BACKUP_COUNT=$((BACKUP_COUNT + 1))
+      fi
+      cp "$RESTORE_SRC/$RESTORE_PLIST_NAME" "$RESTORE_PLIST"
+      ok "Installed the LaunchAgent $(short "$RESTORE_PLIST") (runs from the next login)"
+    fi
+  else
+    mkdir -p "$HOME/.config/systemd/user"
+    link_restore_file "$RESTORE_SRC/$RESTORE_UNIT" "$RESTORE_UNIT_LINK"
+    # 只 enable 不 start：start 會立刻往終端機裡打 claude --resume。
+    # Enable without starting: starting would type claude --resume into terminals.
+    if ! command -v systemctl >/dev/null 2>&1; then
+      warn "systemd is not available, so $RESTORE_UNIT cannot run at login"
+      dim "Run hc-claude-restore by hand after logging in."
+    else
+      state="$(systemctl --user is-enabled "$RESTORE_UNIT" 2>/dev/null || true)"
+      if [ "$state" != enabled ]; then
+        if systemctl --user enable --quiet "$RESTORE_UNIT"; then
+          ok "Enabled $RESTORE_UNIT (runs from the next login)"
+        else
+          warn "Could not enable $RESTORE_UNIT, sessions will not be resumed after a reboot"
+          todo "session restore  ->  systemctl --user enable $RESTORE_UNIT"
+        fi
+      fi
+    fi
+  fi
+  ok "Claude session restore linked (resumes Claude in herdr-app terminals after a reboot)"
+}
+
+remove_session_restore() {
+  if links_into_dotfiles "$RESTORE_UNIT_LINK" && command -v systemctl >/dev/null 2>&1 \
+     && [ "$(systemctl --user is-enabled "$RESTORE_UNIT" 2>/dev/null || true)" = enabled ]; then
+    # disable 也會刪掉這個連結 / disable removes the link as well
+    if systemctl --user disable --quiet "$RESTORE_UNIT"; then
+      warn "Disabled $RESTORE_UNIT, herdr-app is not selected"
+    fi
+  fi
+  unlink_if_ours "$RESTORE_UNIT_LINK" "Unlinked the session restore unit, herdr-app is not selected"
+  unlink_if_ours "$RESTORE_HOOK" "Unlinked the session restore hook, herdr-app is not selected"
+  unlink_if_ours "$RESTORE_BIN" "Unlinked hc-claude-restore, herdr-app is not selected"
+  if [ -f "$RESTORE_PLIST" ] && cmp -s "$RESTORE_SRC/$RESTORE_PLIST_NAME" "$RESTORE_PLIST"; then
+    rm -f "$RESTORE_PLIST"
+    warn "Removed the session restore LaunchAgent, herdr-app is not selected: $RESTORE_PLIST"
+  fi
+}
+
 if [ "$CLAUDE_SETUP" = yes ]; then
   merge_claude_settings
   link_claude_files
+  case "$RESTORE_HOOKS" in
+    add)    install_session_restore ;;
+    remove) remove_session_restore ;;
+  esac
 else
   step "Claude Code setup"
   info "Skipped: personal to the author, add --claude to apply it"
@@ -1008,8 +1263,11 @@ check_user_setup() {
   [ -f "$DOTFILES/ghostty/local" ] || ! command -v ghostty >/dev/null 2>&1 \
     || remind "[ghostty] optional: per-machine font-size in ~/.config/ghostty/local (README, Ghostty)"
 
-  if [ "$CLAUDE_SETUP" = yes ] && [ "$MUX" != tmux ] && [ ! -e "$HOME/.claude/hooks/herdr-agent-state.sh" ]; then
+  if [ "$CLAUDE_SETUP" = yes ] && [ "$USE_HERDR" = yes ] && [ ! -e "$HOME/.claude/hooks/herdr-agent-state.sh" ]; then
     remind "[herdr] herdr integration install claude (the SessionStart hook needs it)"
+  fi
+  if [ "$USE_HERDR_APP" = yes ] && [ "$CLAUDE_SETUP" = no ] && ! links_into_dotfiles "$RESTORE_HOOK"; then
+    remind "[herdr-app] Claude session restore (resume Claude after a reboot) needs the Claude setup: ./install.sh --claude"
   fi
 
   if [ "$IS_OMARCHY" = yes ] && [ -f "$HOME/.config/fcitx5/profile" ] \
@@ -1059,8 +1317,8 @@ if [ "$REMIND_COUNT" -gt 0 ]; then
     dim "$item"
   done
 fi
-ok "Multiplexer: $MUX"
-if [ "$MUX" != herdr ]; then
+ok "Selected: $MUX"
+if [ "$USE_TMUX" = yes ]; then
   dim "tmux plugins live outside this repo: clone TPM once, then press <prefix> + I (see README)."
 fi
 if [ "$IS_OMARCHY" = yes ]; then
@@ -1068,7 +1326,7 @@ if [ "$IS_OMARCHY" = yes ]; then
   dim "Apply and validate with: hyprctl reload && hyprctl configerrors"
   dim "Reload fcitx5 with: fcitx5-remote -r"
 fi
-if [ -n "$HERDR_APP_KEYMAP" ]; then
+if [ "$USE_HERDR_APP" = yes ]; then
   ok "Herdr desktop app config linked with the $HERDR_APP_KEYMAP keymap"
 fi
 ok "All done! Open a new shell (or run 'source ~/.zshrc') to pick up changes."

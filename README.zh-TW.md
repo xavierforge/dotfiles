@@ -45,27 +45,34 @@ ssh 不會自己建立它，全新機器上少了它，每條連線都會直接�
 > 如果 Stow 抱怨目標已存在（例如你本來就有 `~/.zshrc`），請先備份或刪掉那個
 > 檔案。Stow 不會覆寫不是它建立的檔案。
 
-### 選擇 tmux 或 herdr
+### 選擇多工器與桌面版
 
-這個 repo 同時放了兩套終端多工器的設定，install.sh 只會連結你選的那一套：
+這個 repo 同時放了兩套終端多工器與 [Herdr 桌面版](#herdr-桌面版)的設定，install.sh
+只會連結你選的。三者是各自獨立的開關，參數可以任意組合：
 
 ```bash
-./install.sh --herdr    # 只要 herdr（全新機器的預設）
-./install.sh --tmux     # 只要 tmux
-./install.sh --both     # 兩個都留著
+./install.sh --herdr              # 只要 herdr（全新機器的預設）
+./install.sh --tmux               # 只要 tmux
+./install.sh --herdr --tmux       # 兩個多工器都要（--both 效果相同，留給舊的腳本）
+./install.sh --herdr-app          # 只要桌面版
+./install.sh --herdr-app --tmux   # 其他任何組合
 ```
 
-不帶參數直接跑 `./install.sh` 會沿用目前已經連結的那一套，所以拿它當更新腳本
-不會偷偷幫你換掉多工器。全新機器上它會互動詢問；沒有終端可問時（例如腳本內
-呼叫）就預設 herdr。腳本化的場景可以用 `DOTFILES_MUX=<tmux|herdr|both>` 環境
-變數指定，參數優先於變數。
+不帶參數直接跑 `./install.sh` 會沿用目前已經連結的組合，所以拿它當更新腳本不會偷偷
+改掉你的設定；舊版自動幫你連好桌面版的機器也一樣會保留。全新機器上它會問一題（可以
+複選，例如 `1,3`）；沒有終端可問時（例如腳本內呼叫）就預設 herdr。腳本化的場景可以
+用 `DOTFILES_MUX` 以逗號分隔指定同樣的名稱，例如 `DOTFILES_MUX=herdr-app,tmux`
+（`both` 仍代表 herdr 加 tmux），參數優先於變數。
 
-注意 `--both` 跟「不帶參數」不一樣：不帶參數是「維持現狀」，`--both` 是「就是
-要兩個」，會把先前拿掉的那一個重新連回來。
+只要帶了這幾個參數，就是「剛好這幾個」：沒列到的會被取消連結，所以在已有 herdr 與
+tmux 的機器上跑 `--herdr` 會拿掉 tmux。不帶參數才是「維持現狀」。
+
+桌面版只有 Omarchy 與 macOS 的鍵位。在其他機器上選它只會警告並跳過（不連結也不拆）；
+如果只選了它，這次執行會直接停下，什麼都不改。
 
 切換是非破壞性的：只會移除「指向這個 repo」的符號連結，tmux 外掛、herdr 的
-session 檔案，以及任何真實設定檔都不會被動到。沒被選到的那個多工器在 Brewfile
-裡會直接跳過，不會被安裝。
+session 檔案、桌面版自己寫的檔案，以及任何真實設定檔都不會被動到。沒被選到的多工器
+在 Brewfile 裡會直接跳過，不會被安裝。
 
 ### macOS
 先裝一次 [Homebrew](https://brew.sh/)，剩下的交給 `./install.sh`
@@ -104,7 +111,7 @@ sudo pacman -S stow git zsh neovim tmux fzf ripgrep fd tree chafa zoxide
 cd ~/dotfiles
 git pull
 ./install.sh          # 重新連結新檔案 + 提議安裝 Brewfile 新增的相依套件
-                      #   （會沿用目前的 tmux/herdr 選擇）
+                      #   （會沿用目前的 herdr/tmux/herdr-app 選擇）
 ```
 
 其他常用指令：
@@ -118,7 +125,7 @@ stow --target ~/.config -D .  # 解除所有連結（install 的反向操作）
 
 # Tmux 外掛（TPM）
 
-只有選了 `tmux` 或 `both` 才需要看這段。Tmux 外掛由
+只有選了 `tmux` 才需要看這段。Tmux 外掛由
 [TPM](https://github.com/tmux-plugins/tpm) 管理，**不會**納入本 repo 版控。
 設定檔連結完成後，做一次設定即可：
 
@@ -180,9 +187,6 @@ repo 有的鍵以 repo 為準，本機才有的鍵（`model`、`modelSettings`�
   十年，而不是預設的 30 天。
 - `remoteControlAtStartup: true`：每個互動 session 一啟動就連上 Remote Control，
   可以從其他裝置接手。
-- `hooks.SessionStart`：herdr 整合的 hook，把 agent 狀態回報給 herdr 的 pane。它執行
-  的 `~/.claude/hooks/herdr-agent-state.sh` 由 `herdr integration install claude`
-  寫入，**不在**這個 repo 裡；裝好之前 hook 啟動時會失敗，但無害。
 - `enabledPlugins` + `extraKnownMarketplaces`：skill-creator、rust-analyzer-lsp、
   codex、mattpocock-skills 四個外掛，加上 codex 所屬的 `openai-codex` marketplace。
 - `skipDangerousModePermissionPrompt`、`theme`、`agentPushNotifEnabled`：跳過
@@ -201,13 +205,24 @@ repo 有的鍵以 repo 為準，本機才有的鍵（`model`、`modelSettings`�
 再把每個 skill 連到 `~/.claude/skills`、每個角色連到 `~/.claude/agents`。擋路的真實檔案
 會先備份。所以同步一台機器就是在這裡 `git pull`，再跑 `./install.sh`。
 
-> 合併用的是 `jq` 的遞迴物件合併，陣列會整個取代：本機原有的 `hooks.SessionStart`
-> 清單會被 repo 的清單換掉，不是接在後面。檔案裡的路徑都用 `$HOME`，macOS 和 Linux
-> 共用。
+hook 不放在 `claude/settings.json` 裡。合併用的是 `jq` 的遞迴物件合併，陣列會整個
+取代，放在那裡的 hook 清單會把本機自己的 hook 洗掉。所以每組 hook 各自是一個片段，
+合併完之後逐項處理（比對 command）：選了對應的項目、而且還沒有才加上；沒選就移除；
+你自己的項目一律不動。
+
+- `claude/herdr/hooks.json`，選了 herdr 時：herdr 整合的 `SessionStart` hook，把 agent
+  狀態回報給 herdr 的 pane。它執行的 `~/.claude/hooks/herdr-agent-state.sh` 由
+  `herdr integration install claude` 寫入，**不在**這個 repo 裡；裝好之前 hook 啟動時
+  會失敗，但無害（執行結束時會提醒）。
+- `claude/herdr-app/hooks.json`，選了桌面版時：[session restore](#claude-session-restore)
+  的 hook。
+
+> 舊版把 herdr 的 hook 放在 baseline 裡，所以每台機器都合併進去了。沒選 herdr 的機器
+> 下次跑 `--claude` 時會把它移除。這些檔案裡的路徑都用 `$HOME`，macOS 和 Linux 共用。
 
 # 其他工具
 
-兩個多工器是二選一（見[選擇 tmux 或 herdr](#選擇-tmux-或-herdr)），其餘工具一律安裝。
+Herdr 與 tmux 只在選了才安裝（見[選擇多工器與桌面版](#選擇多工器與桌面版)），其餘工具一律安裝。
 
 - [Herdr](https://herdr.dev)（終端工作區管理器，逐步取代 tmux）
 - [Ghostty](https://ghostty.org/)
@@ -300,8 +315,8 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
 
 ### Herdr 桌面版
 
-`herdr-app/` 放的是 [Herdr](https://herdr.dev) 桌面版設定裡手寫的部分，在 Omarchy
-和 macOS 上連結到 `~/.config/herdr-app/`：
+`herdr-app/` 放的是 [Herdr](https://herdr.dev) 桌面版設定裡手寫的部分，選了它
+（`--herdr-app`，只限 Omarchy 與 macOS）才會連結到 `~/.config/herdr-app/`：
 
 - `keys.linux.json` 與 `keys.macos.json`：兩份鍵位。`install.sh` 會把對應平台的
   那份連成 `keys.json`（stow 透過 `.stow-local-ignore` 跳過這兩個檔）。
@@ -324,6 +339,27 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
 
 `~/.config/herdr-app/` 裡其餘的檔案都是 App 自己寫的，不進這個 repo。手動改過
 `keys.linux.json` 或 `keys.macos.json` 之後，Herdr 之後新增的預設快捷鍵也要自己補進去。
+
+#### Claude session restore
+
+桌面版的每個終端機都跑在 herdr-core（`hc`）裡。重開機後，保留下來的終端機只會在原本的
+資料夾回來一個空的 shell，裡面原本在跑的東西都沒了。選了桌面版**而且**開了
+[Claude Code 設定](#claude-code)時，`install.sh` 也會一併設好在那裡接回 Claude Code
+（檔案在 `claude/herdr-app/`）：
+
+- `hc-claude-session.sh`，連到 `~/.claude/hooks/`：Claude Code 的 hook。
+  `SessionStart` 時把 session id 標在終端機上；`/exit` 或登出造成的 `SessionEnd`
+  會清掉標記，所以自己關掉的 session 不會被接回來。它的兩個項目會加進
+  `~/.claude/settings.json`（沒有才加，你其他的 hook 都保留）。
+- `hc-claude-restore`，連到 `~/.local/bin/`：在每個「還有標記、程式已經沒了、停在空
+  shell、逐字稿還在」的終端機裡打 `claude --resume <id>`。`--dry-run` 只列出會做什麼。
+- `hc-claude-restore.service`（Linux）連到 `~/.config/systemd/user/` 並 enable，或
+  `local.hc-claude-restore.plist`（macOS）複製到 `~/Library/LaunchAgents/`：登入時執行
+  一次。`install.sh` 不會啟動它們，否則會馬上往你的終端機裡打字。
+
+兩者都需要 `jq`，不在 herdr-core 裡時 hook 什麼都不做。沒開 Claude 設定時，這次執行只會
+提醒你這個功能需要 `--claude`。開著 Claude 設定取消桌面版時，會移除這些連結、
+LaunchAgent、unit 的 enable 與那兩個 hook 項目；`--no-claude` 則原封不動。
 
 ## Ghostty
 

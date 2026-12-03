@@ -51,31 +51,40 @@ untouched.
 > `~/.zshrc`), back up or remove that file first. Stow won't overwrite files
 > it didn't create.
 
-### Choosing tmux or herdr
+### Choosing herdr, tmux and the desktop app
 
-This repo carries configs for both terminal multiplexers and links only the one
-you pick:
+This repo carries configs for both terminal multiplexers and for the
+[Herdr desktop app](#herdr-desktop-app), and links only what you pick. The three
+are independent toggles, so combine the flags freely:
 
 ```bash
-./install.sh --herdr    # herdr only (the default on a fresh machine)
-./install.sh --tmux     # tmux only
-./install.sh --both     # keep both
+./install.sh --herdr              # herdr only (the default on a fresh machine)
+./install.sh --tmux               # tmux only
+./install.sh --herdr --tmux       # both multiplexers (--both is the same, kept for old scripts)
+./install.sh --herdr-app          # the desktop app only
+./install.sh --herdr-app --tmux   # any other combination
 ```
 
 A plain `./install.sh` keeps whatever is already linked, so running it as an
-updater never switches multiplexers behind your back. On a fresh machine it
-asks, and falls back to herdr when there is no terminal to ask on.
-`DOTFILES_MUX=<tmux|herdr|both>` does the same job for scripted runs; a flag
-wins over the variable.
+updater never changes your setup. That includes the desktop app on machines
+where older versions linked it automatically. On a fresh machine it asks (one
+question, several answers allowed, e.g. `1,3`), and falls back to herdr when
+there is no terminal to ask on. `DOTFILES_MUX` takes the same names as a comma
+list for scripted runs, e.g. `DOTFILES_MUX=herdr-app,tmux` (`both` still means
+herdr and tmux); a flag wins over the variable.
 
-Note that `--both` is not the same as passing nothing: no flag means "keep the
-current setup", `--both` means "make it both", which re-links the multiplexer
-you previously dropped.
+Passing any of these flags means "exactly this set": whatever you leave out is
+unlinked, so `--herdr` on a machine with herdr and tmux drops tmux. No flag
+means "keep the current setup".
+
+The desktop app has a keymap only for Omarchy and macOS. Choosing it anywhere
+else prints a warning and skips it (nothing of it is linked or unlinked); when
+it was the only choice the run stops without changing anything.
 
 Switching is non-destructive: it only removes symlinks that point into this
-repo. Your tmux plugins, herdr session files, and any real config file are left
-alone. The multiplexer you didn't pick is simply skipped in the Brewfile, so it
-never gets installed.
+repo. Your tmux plugins, herdr session files, the desktop app's own files, and
+any real config file are left alone. A multiplexer you didn't pick is simply
+skipped in the Brewfile, so it never gets installed.
 
 ### macOS
 Install [Homebrew](https://brew.sh/) once, then `./install.sh` handles the rest
@@ -118,7 +127,7 @@ to ask you.
 cd ~/dotfiles
 git pull
 ./install.sh          # re-links new files + offers any new Brewfile deps
-                      #   (keeps your current tmux/herdr choice)
+                      #   (keeps your current herdr/tmux/herdr-app choice)
 ```
 
 Other handy commands:
@@ -132,7 +141,7 @@ stow --target ~/.config -D .  # unlink everything (reverse of install)
 
 # Tmux plugins (TPM)
 
-Only relevant if you picked `tmux` or `both`. Tmux plugins are managed by
+Only relevant if you picked `tmux`. Tmux plugins are managed by
 [TPM](https://github.com/tmux-plugins/tpm) and are **not** tracked in this repo.
 After the configs are linked, set it up once:
 
@@ -203,10 +212,6 @@ What else is in it:
   for ten years instead of the default 30 days.
 - `remoteControlAtStartup: true`: every interactive session connects to Remote
   Control on start, so it can be picked up from another device.
-- `hooks.SessionStart`: the herdr integration hook, reporting agent state to the
-  herdr pane. The script it runs, `~/.claude/hooks/herdr-agent-state.sh`, is
-  written by `herdr integration install claude` and is **not** tracked here;
-  until it exists the hook fails harmlessly at startup.
 - `enabledPlugins` + `extraKnownMarketplaces`: skill-creator, rust-analyzer-lsp,
   codex and mattpocock-skills, plus the `openai-codex` marketplace codex comes
   from.
@@ -229,15 +234,29 @@ skill into `~/.claude/skills` and each role into `~/.claude/agents`. A real file
 in the way is backed up first. So syncing a machine is `git pull` here, then
 `./install.sh`.
 
-> The merge is `jq`'s recursive object merge, which replaces arrays whole: a
-> `hooks.SessionStart` list on the machine is swapped for the repo's list, not
-> appended to. Paths inside the file use `$HOME` so it works on macOS and Linux.
+Hooks are not in `claude/settings.json`. The merge is `jq`'s recursive object
+merge, which replaces arrays whole, so a hook list there would wipe the
+machine's own hooks. Each set of hooks is a fragment instead, applied after the
+merge entry by entry (matched by command): added when missing if its toggle is
+picked, removed if it is not, and your own entries are never touched.
+
+- `claude/herdr/hooks.json`, with herdr picked: the herdr integration's
+  `SessionStart` hook, reporting agent state to the herdr pane. The script it
+  runs, `~/.claude/hooks/herdr-agent-state.sh`, is written by
+  `herdr integration install claude` and is **not** tracked here; until it
+  exists the hook fails harmlessly at startup (the run reminds you).
+- `claude/herdr-app/hooks.json`, with the desktop app picked: the
+  [session restore](#claude-session-restore) hooks.
+
+> Older versions put the herdr hook in the baseline, so every machine merged
+> it. On a machine without herdr, the next `--claude` run removes it. Paths
+> inside these files use `$HOME` so they work on macOS and Linux.
 
 # Other tools
 
-The two multiplexers are an either/or (see
-[Choosing tmux or herdr](#choosing-tmux-or-herdr)); everything else is always
-installed.
+Herdr and tmux are installed only when picked (see
+[Choosing herdr, tmux and the desktop app](#choosing-herdr-tmux-and-the-desktop-app));
+everything else is always installed.
 
 - [Herdr](https://herdr.dev) (terminal workspace manager, gradually replacing tmux)
 - [Ghostty](https://ghostty.org/)
@@ -343,7 +362,7 @@ input devices; the `[ydotool]` reminder gives the command
 
 `herdr-app/` holds the hand-written parts of the
 [Herdr](https://herdr.dev) desktop app's config, linked into
-`~/.config/herdr-app/` on Omarchy and macOS:
+`~/.config/herdr-app/` when you pick it (`--herdr-app`, Omarchy and macOS only):
 
 - `keys.linux.json` and `keys.macos.json`: the two keymaps. `install.sh` links
   the matching one as `keys.json` (stow skips both via `.stow-local-ignore`).
@@ -370,6 +389,33 @@ On Omarchy, `hypr/bindings.lua` also tags the app's window as a terminal, so
 Everything else in `~/.config/herdr-app/` is written by the app and stays
 out of this repo. Editing `keys.linux.json` or `keys.macos.json` by hand means new default shortcuts
 from later Herdr releases have to be added by hand too.
+
+#### Claude session restore
+
+The app runs every terminal through herdr-core (`hc`). After a reboot each
+kept terminal comes back as a plain shell in its last folder, and whatever ran
+in it is gone. With the desktop app picked **and** the
+[Claude Code setup](#claude-code) on, `install.sh` also sets up resuming Claude
+Code there (files in `claude/herdr-app/`):
+
+- `hc-claude-session.sh`, linked to `~/.claude/hooks/`: a Claude Code hook. On
+  `SessionStart` it labels the terminal with the session id; on `SessionEnd`
+  after `/exit` or a logout it clears the label, so sessions you quit on purpose
+  stay closed. Its two entries are added to `~/.claude/settings.json` (only
+  when missing; your other hooks are kept).
+- `hc-claude-restore`, linked to `~/.local/bin/`: types `claude --resume <id>`
+  into each terminal that still carries a label, lost its programs, sits at a
+  bare shell, and whose transcript still exists. `--dry-run` shows what it
+  would do.
+- `hc-claude-restore.service` (Linux), linked to `~/.config/systemd/user/` and
+  enabled, or `local.hc-claude-restore.plist` (macOS), copied to
+  `~/Library/LaunchAgents/`: runs it once at login. Neither is started by
+  `install.sh`, since that would type into your terminals right away.
+
+Both need `jq`, and the hook stays silent outside herdr-core. Without the Claude
+setup the run only reminds you that this needs `--claude`. Dropping the desktop
+app (with the Claude setup on) removes these links, the LaunchAgent, the unit's
+enablement and the two hook entries; `--no-claude` leaves them as they are.
 
 ## Ghostty
 

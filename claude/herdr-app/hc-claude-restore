@@ -1,0 +1,111 @@
+#!/bin/bash
+
+# Resume Claude Code in every local herdr-core terminal that lost it.
+#
+# After a reboot the core gives each kept terminal a plain shell in its last
+# folder. hc-claude-session.sh (a Claude Code hook) labelled each terminal with
+# the session it was running, so this types `claude --resume <id>` into the
+# ones that are back at a shell.
+#
+# A terminal is resumed when all of these hold:
+#   - it carries a claude.session label (the user did not quit that session),
+#   - no live holder matches the label's claude.holder (the programs
+#     were lost since; a core restart alone keeps them running),
+#   - its foreground is the shell itself (nothing is running in it),
+#   - the session transcript still exists.
+#
+# Runs on bash 3.2 (the one macOS ships): no associative arrays or mapfile, so
+# sets of addresses and sessions are newline-delimited strings.
+#
+# Usage: hc-claude-restore [--dry-run] [--wait <seconds>]
+
+dry_run=0 wait_seconds=0
+while (( $# )); do
+  case $1 in
+    --dry-run) dry_run=1; shift ;;
+    --wait) wait_seconds=$2; shift 2 ;;
+    *) echo "Usage: hc-claude-restore [--dry-run] [--wait <seconds>]" >&2; exit 2 ;;
+  esac
+done
+
+hc=$HOME/.local/bin/hc
+
+# At login the app may not have started the core yet.
+deadline=$(( SECONDS + wait_seconds ))
+# Holders own the running programs. After a core update the old holder stays on
+# but is no longer the "current" one, so look at all of them.
+until holders=$("$hc" server status --json 2>/dev/null | jq -er '[.holders[].instance] | select(length > 0) | "\n" + join("\n") + "\n"'); do
+  if (( SECONDS >= deadline )); then
+    echo "hc-claude-restore: herdr-core is not running" >&2
+    exit 1
+  fi
+  sleep 2
+done
+
+# The core brings terminals back over several seconds after it starts, so make
+# a few passes. Each terminal gets the command typed at most once.
+list_local() {
+  "$hc" ls --json 2>/dev/null | jq -r '.terminals[].address | select(contains("/") | not)'
+}
+
+# $1 = newline-delimited set, $2 = item. The set starts and ends with a newline.
+in_set() {
+  case $1 in
+    *$'\n'"$2"$'\n'*) return 0 ;;
+  esac
+  return 1
+}
+
+sent=$'\n'
+resumed=0 passes=1
+(( wait_seconds > 0 )) && passes=8
+
+for (( pass = 1; pass <= passes; pass++ )); do
+  # Terminals whose details could not be read are left out for this pass.
+  addresses=() infos=() running=$'\n'
+  while IFS= read -r address; do
+    [[ -n $address ]] || continue
+    info=$("$hc" get "$address" --json 2>/dev/null) || continue
+    addresses+=("$address")
+    infos+=("$info")
+    # Sessions already running somewhere (resumed by hand, say) are left alone.
+    if [[ $(jq -r '.pid != .foreground.pid' <<<"$info") == true ]]; then
+      session=$(jq -r '.labels["claude.session"] // empty' <<<"$info")
+      [[ -n $session ]] && running+="$session"$'\n'
+    fi
+  done < <(list_local)
+
+  for (( i = 0; i < ${#addresses[@]}; i++ )); do
+    address=${addresses[i]} info=${infos[i]}
+    ! in_set "$sent" "$address" || continue
+    session=$(jq -r '.labels["claude.session"] // empty' <<<"$info")
+    [[ $session =~ ^[0-9a-f-]{36}$ ]] || continue
+    ! in_set "$running" "$session" || continue
+    # Still held by a live holder: the program was not lost, the user quit it.
+    held=0
+    IFS=, read -r -a labelled <<<"$(jq -r '.labels["claude.holder"] // empty' <<<"$info")"
+    for instance in ${labelled[@]+"${labelled[@]}"}; do
+      in_set "$holders" "$instance" && held=1
+    done
+    (( ! held )) || continue
+    [[ $(jq -r '.state' <<<"$info") == live ]] || continue
+    [[ $(jq -r '.pid == .foreground.pid' <<<"$info") == true ]] || continue
+    compgen -G "$HOME/.claude/projects/*/$session.jsonl" >/dev/null || continue
+
+    where=$(jq -r '.labels.where // .cwd' <<<"$info")
+    if (( dry_run )); then
+      echo "would resume $address ($where): claude --resume $session"
+    elif error=$("$hc" send "$address" "claude --resume $session" 2>&1 >/dev/null); then
+      echo "resumed $address ($where): $session"
+    else
+      echo "send to $address failed, will retry: $error" >&2
+      continue
+    fi
+    sent+="$address"$'\n'
+    running+="$session"$'\n'
+    resumed=$(( resumed + 1 ))
+  done
+  (( pass < passes )) && sleep 5
+done
+
+echo "hc-claude-restore: $resumed terminal(s)"

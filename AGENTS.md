@@ -7,7 +7,8 @@ For any agent asked to install, sync, or change these dotfiles. The repo is publ
 1. Ask whether they want the author's personal Claude Code setup. It is off unless `--claude` (or `DOTFILES_CLAUDE=yes`) is passed or `~/.claude/CLAUDE.md` already links here. It links `claude/CLAUDE.md` over `~/.claude/CLAUDE.md` (a real file is backed up), clones the author's skills repo and links its skills and agents (`Explore` overrides the built-in), and merges `claude/settings.json`, which skips the bypass-permissions prompt, connects Remote Control at startup, turns off commit attribution, and enables third-party plugins. Never pass `--claude` without a clear yes; someone else will usually want to fork, or trim `claude/` first.
 2. With `--claude`, preview the settings merge and show the differences:
    `diff <(jq -S . ~/.claude/settings.json) <(jq -sS '.[0] * .[1]' ~/.claude/settings.json claude/settings.json)`
-3. Run `./install.sh --no-install-deps` (plus `--herdr`, `--tmux` or `--both` on a fresh machine). Package installs need the user's password or consent: show the printed command instead of running it.
+   That covers the baseline only. Hooks come from `claude/herdr/hooks.json` and `claude/herdr-app/hooks.json`: each entry is added when missing if that toggle is picked, and removed if it is not; the user's own hook entries are never touched.
+3. Run `./install.sh --no-install-deps` (plus any of `--herdr`, `--tmux`, `--herdr-app` on a fresh machine; ask which they use, several are allowed). Package installs need the user's password or consent: show the printed command instead of running it.
 4. Read the last block of the output. "Still to install" lists missing tools; "Left for you" lists what only the user can set. Go through every item with the user, using the table below. Do not end with just "done".
 5. Verify: `git status -s` is empty, no dead links in `~/.claude/skills` or `~/.claude/agents`, `hyprctl configerrors` is empty on Omarchy.
 
@@ -24,7 +25,7 @@ Never fill these in from this repo, git history, another machine, or a guess. As
 | `font` | Offer to install from the official releases into `~/.local/share/fonts`. |
 | `ghostty` | Which font size? It depends on the display. |
 | `herdr` | `herdr integration install claude` writes the hook script. |
-| `herdr-app` | Their `keys.json` links outside this repo, so it is probably their own keymap. Ask before replacing it. |
+| `herdr-app` | Their `keys.json` links outside this repo, so it is probably their own keymap. Ask before replacing it. Claude session restore needing `--claude`: only with a clear yes (step 1). |
 | `input` | Which input method? `omarchy setup input` may rewrite `fcitx5/config`; check `git status` after. |
 | `ydotool` | Joining `input` lets every program they run read raw input devices (keyboard included); their call. `usermod` needs sudo, and only a reboot applies it (logging out is not enough while linger keeps the user manager running). |
 | `nvim` | Files left by a distro's own nvim setup. Offer to move them to a backup. |
