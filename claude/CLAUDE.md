@@ -9,6 +9,11 @@
 - No em-dashes or en-dashes in commit messages, PR or issue text, or any prose; restructure with commas, parentheses, or colons instead.
 - Never hard-wrap Issue, PR or comment text at a column width: one line per paragraph or list item, and let GitHub wrap it. Check subagent drafts for mid-paragraph newlines before posting.
 
+## Upstream contributions
+
+- Never write an upstream `owner/repo#N` or issue/PR URL anywhere outside that upstream: fork CI PRs, personal repos, closing comments. GitHub adds a cross-reference to the upstream timeline that maintainers see as noise and that deleting the comment may not remove. Keep the mapping in local notes; the reverse holds too (no fork PR numbers upstream).
+- Text written for upstream maintainers is short and problem-first: an issue states who is stuck on what and stops (about three sentences plus links), the solution goes in the PR. Avoid the AI register (every bullet a full sentence, a permalink on every claim, "Happy to submit a PR if this sounds reasonable"); plain, imperfect English is better. Open an issue only after hitting a real wall, not from a TODO scan.
+
 ## Communication
 
 - Reply in plain, short Traditional Chinese (Taiwan, zh-TW) unless the user switches language: answers, status updates, progress notes and end-of-run summaries alike. Never Simplified, never Japanese. Code, commit messages, file contents, identifiers and upstream issue/PR text stay in the repo's language.
