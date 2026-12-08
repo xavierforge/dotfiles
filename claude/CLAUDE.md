@@ -4,7 +4,7 @@
 
 - Conventional Commits: `type(scope): imperative one-line subject`, lowercase scope named after the subsystem. Types: feat, fix, docs, test, refactor, chore, perf, build, ci.
 - One commit per coherent, reviewable decision (a section of planned work, one complete refactor step). If the subject line needs an "and", split the commit.
-- On an unpushed branch, fold fixes into the commit that introduced them (`--amend` or `fixup` + autosquash) instead of stacking "fix typo" or "address review" commits. History is for reviewers, not a diary.
+- On an unpushed branch, fold fixes into the commit that introduced them (`--amend` or `fixup` + autosquash) instead of stacking "fix typo" or "address review" commits. History is for reviewers, not a diary. In a repo only the user works on, this holds even after the commit is pushed to main: fixup, autosquash, then `git push --force-with-lease`. Shared branches and repos with other contributors get a new commit instead.
 - Branch names: `<type>/<kebab-case-description>`.
 - No em-dashes or en-dashes in commit messages, PR or issue text, or any prose; restructure with commas, parentheses, or colons instead.
 - Never hard-wrap Issue, PR or comment text at a column width: one line per paragraph or list item, and let GitHub wrap it. Check subagent drafts for mid-paragraph newlines before posting.
