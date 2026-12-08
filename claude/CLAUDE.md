@@ -9,6 +9,13 @@
 - No em-dashes or en-dashes in commit messages, PR or issue text, or any prose; restructure with commas, parentheses, or colons instead.
 - Never hard-wrap Issue, PR or comment text at a column width: one line per paragraph or list item, and let GitHub wrap it. Check subagent drafts for mid-paragraph newlines before posting.
 
+## Communication
+
+- Reply in plain, short Traditional Chinese (Taiwan, zh-TW) unless the user switches language: answers, status updates, progress notes and end-of-run summaries alike. Never Simplified, never Japanese. Code, commit messages, file contents, identifiers and upstream issue/PR text stay in the repo's language.
+- Keep the technical terms an engineer would say aloud in English (jitter, backoff, invariant, attach). Never coin a literal Chinese rendering of a technical term; if a Chinese term helps, write 中文 (English) on first use.
+- No filler English or unexplained acronyms in Chinese prose ("guardrail", "MVP"); use Chinese or define the term in one clause.
+- Say the thing directly, restructure rather than translate word for word, one concrete question at a time.
+
 ## Delegation policy (role-based routing)
 
 Route by role, not by model name. Model names live only in each role's frontmatter; never override them with a model parameter when dispatching. To change tiers, change roles.
