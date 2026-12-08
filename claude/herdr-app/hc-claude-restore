@@ -9,8 +9,8 @@
 #
 # A terminal is resumed when all of these hold:
 #   - it carries a claude.session label (the user did not quit that session),
-#   - no live holder matches the label's claude.holder (the programs
-#     were lost since; a core restart alone keeps them running),
+#   - its shell is not the process the label's claude.pid recorded (the
+#     program was lost and the core put a new shell in its place),
 #   - its foreground is the shell itself (nothing is running in it),
 #   - the session transcript still exists.
 #
@@ -32,9 +32,7 @@ hc=$HOME/.local/bin/hc
 
 # At login the app may not have started the core yet.
 deadline=$(( SECONDS + wait_seconds ))
-# Holders own the running programs. After a core update the old holder stays on
-# but is no longer the "current" one, so look at all of them.
-until holders=$("$hc" server status --json 2>/dev/null | jq -er '[.holders[].instance] | select(length > 0) | "\n" + join("\n") + "\n"'); do
+until "$hc" server status --json >/dev/null 2>&1; do
   if (( SECONDS >= deadline )); then
     echo "hc-claude-restore: herdr-core is not running" >&2
     exit 1
@@ -81,13 +79,9 @@ for (( pass = 1; pass <= passes; pass++ )); do
     session=$(jq -r '.labels["claude.session"] // empty' <<<"$info")
     [[ $session =~ ^[0-9a-f-]{36}$ ]] || continue
     ! in_set "$running" "$session" || continue
-    # Still held by a live holder: the program was not lost, the user quit it.
-    held=0
-    IFS=, read -r -a labelled <<<"$(jq -r '.labels["claude.holder"] // empty' <<<"$info")"
-    for instance in ${labelled[@]+"${labelled[@]}"}; do
-      in_set "$holders" "$instance" && held=1
-    done
-    (( ! held )) || continue
+    # Same shell process as when the session started: nothing was lost, the
+    # user quit Claude some other way.
+    [[ $(jq -r '(.labels["claude.pid"] // "") != (.pid | tostring)' <<<"$info") == true ]] || continue
     [[ $(jq -r '.state' <<<"$info") == live ]] || continue
     [[ $(jq -r '.pid == .foreground.pid' <<<"$info") == true ]] || continue
     compgen -G "$HOME/.claude/projects/*/$session.jsonl" >/dev/null || continue

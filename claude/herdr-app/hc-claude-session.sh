@@ -4,7 +4,7 @@
 # hc-claude-restore can resume it after a reboot.
 #
 # SessionStart: label the terminal with claude.session=<id> and
-#               claude.holder=<ids of the live holders, one of which owns the program>.
+#               claude.pid=<pid of the terminal's shell>.
 # SessionEnd:   drop the labels when the user quit Claude on purpose. A session
 #               killed by shutdown ends with another reason and keeps them.
 #
@@ -21,7 +21,9 @@ command -v hc >/dev/null && command -v jq >/dev/null || exit 0
 
 # Only the Claude in the terminal's foreground counts: a nested `claude -p`
 # started by a script or another agent must not take over the label.
-foreground=$(hc get "$HC_TERMINAL_ID" --json 2>/dev/null | jq -r '.foreground.pid // empty')
+terminal=$(hc get "$HC_TERMINAL_ID" --json 2>/dev/null)
+foreground=$(jq -r '.foreground.pid // empty' <<<"$terminal")
+terminal_pid=$(jq -r '.pid // empty' <<<"$terminal")
 [[ -n $foreground ]] || exit 0
 pid=$$ owns=0
 while [[ -n $pid && $pid -gt 1 ]]; do
@@ -37,13 +39,14 @@ case $action in
   start)
     session=$(jq -r '.session_id // empty' <<<"$input")
     [[ -n $session ]] || exit 0
-    holder=$(hc server status --json 2>/dev/null | jq -r '[.holders[].instance] | join(",")')
-    hc label "$HC_TERMINAL_ID" "claude.session=$session" "claude.holder=$holder" >/dev/null 2>&1
+    # The terminal's shell pid changes when the core replaces a lost program,
+    # which is how hc-claude-restore tells a lost session from one still there.
+    hc label "$HC_TERMINAL_ID" "claude.session=$session" "claude.pid=$terminal_pid" claude.holder= >/dev/null 2>&1
     ;;
   end)
     case $(jq -r '.reason // empty' <<<"$input") in
       prompt_input_exit | logout)
-        hc label "$HC_TERMINAL_ID" claude.session= claude.holder= >/dev/null 2>&1
+        hc label "$HC_TERMINAL_ID" claude.session= claude.pid= claude.holder= >/dev/null 2>&1
         ;;
     esac
     ;;
