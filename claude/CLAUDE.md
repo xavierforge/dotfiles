@@ -9,6 +9,11 @@
 - No em-dashes or en-dashes in commit messages, PR or issue text, or any prose; restructure with commas, parentheses, or colons instead.
 - Never hard-wrap Issue, PR or comment text at a column width: one line per paragraph or list item, and let GitHub wrap it. Check subagent drafts for mid-paragraph newlines before posting.
 
+## Pace
+
+- Reproduce a bug on the project's own path before pushing a fix. Inference from docs or source is a hypothesis, not evidence; when it cannot be reproduced here, hand the user the hypothesis and a check to run instead of pushing.
+- While holding the user's credentials or a paid session (cloud login, OAuth, API key), do only the task it was granted for. Extra trial runs, new sessions or side fixes are asked first; when the task is done, stop and report.
+
 ## Upstream contributions
 
 - Never write an upstream `owner/repo#N` or issue/PR URL anywhere outside that upstream: fork CI PRs, personal repos, closing comments. GitHub adds a cross-reference to the upstream timeline that maintainers see as noise and that deleting the comment may not remove. Keep the mapping in local notes; the reverse holds too (no fork PR numbers upstream).
