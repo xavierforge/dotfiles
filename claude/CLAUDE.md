@@ -7,6 +7,7 @@
 - On an unpushed branch, fold fixes into the commit that introduced them (`--amend` or `fixup` + autosquash) instead of stacking "fix typo" or "address review" commits. History is for reviewers, not a diary.
 - Branch names: `<type>/<kebab-case-description>`.
 - No em-dashes or en-dashes in commit messages, PR or issue text, or any prose; restructure with commas, parentheses, or colons instead.
+- Never hard-wrap Issue, PR or comment text at a column width: one line per paragraph or list item, and let GitHub wrap it. Check subagent drafts for mid-paragraph newlines before posting.
 
 ## Delegation policy (role-based routing)
 
