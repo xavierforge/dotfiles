@@ -49,6 +49,15 @@ if o.cmd_present("herdr-app") then
   o.bind("SUPER + CTRL + RETURN", "Herdr", { launch = "env LP_NUM_THREADS=2 herdr-app", focus = "^herdr-app$" })
 end
 
+-- SUPER + SHIFT + A 改開 ChatGPT 桌面版，已經開著就 focus 過去。Omarchy 預設是用
+-- 瀏覽器開 chatgpt.com 網頁版；沒裝桌面版的機器保留預設。
+-- SUPER + SHIFT + A opens the ChatGPT desktop app, or focuses it when it is
+-- already running. Omarchy's default opens the chatgpt.com web app, which
+-- stays in place on machines without the desktop app.
+if o.cmd_present("chatgpt") then
+  o.rebind("SUPER + SHIFT + A", "ChatGPT", { launch = "chatgpt", focus = "^chatgpt$" })
+end
+
 -- 把 Herdr 桌面版標成終端機。Omarchy 的 SUPER + C / V 只對有 terminal 標籤的視窗送
 -- Ctrl+Shift+C / V，其他視窗送 Ctrl+C / V；Herdr 不在 Omarchy 的終端機名單裡，
 -- 不標的話 SUPER + V 貼不上文字，SUPER + C 會變成中斷程式。

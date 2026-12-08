@@ -295,6 +295,7 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
 | `Super + Ctrl + Shift + H / J / K / L` | 把視窗往 左 / 下 / 上 / 右 交換 |
 | `Ctrl + Space` | 切換中文（注音）／英文輸入法（`Super + I` 一樣可用） |
 | `Super + Ctrl + Return` | 開啟或 focus [Herdr 桌面版](#herdr-桌面版)（Omarchy 預設是在終端機裡開 herdr；沒裝桌面版時保留預設） |
+| `Super + Shift + A` | 開啟或 focus ChatGPT 桌面版（Omarchy 預設是用瀏覽器開 chatgpt.com 網頁版；沒裝桌面版時保留預設） |
 | `Super + '` | 捲動模式：`j / k` 捲一格、`d / u` 捲半頁、`h / l` 左右捲；`Esc`、`q` 或再按 `Super + '` 離開 |
 
 改完後用 `hyprctl reload && hyprctl configerrors` 套用並檢查。
