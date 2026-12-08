@@ -185,14 +185,12 @@ repo 有的鍵以 repo 為準，本機才有的鍵（`model`、`modelSettings`�
 
 - `cleanupPeriodDays: 3650`：session 逐字稿（也就是 `/resume` 能回溯的範圍）保留
   十年，而不是預設的 30 天。
-- `remoteControlAtStartup: true`：每個互動 session 一啟動就連上 Remote Control，
-  可以從其他裝置接手。
 - `enabledPlugins` + `extraKnownMarketplaces`：skill-creator、rust-analyzer-lsp、
   codex、mattpocock-skills 四個外掛，加上 codex 所屬的 `openai-codex` marketplace。
 - `skipDangerousModePermissionPrompt`、`theme`、`agentPushNotifEnabled`：跳過
   bypass permissions 的確認框、深色主題、推播通知到手機。
 
-刻意不放、視為機器專屬的：`model`、`modelSettings`（各模型的 effort）、coralline 的
+刻意不放、視為機器專屬的：`model`、`modelSettings`（各模型的 effort）、`remoteControlAtStartup`、coralline 的
 `statusLine`，以及 `retrovis-mod` 需要的 `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` 環境變數。
 
 這一整節都是個人設定，所以要自己開：`./install.sh --claude`（或

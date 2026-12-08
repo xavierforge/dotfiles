@@ -6,7 +6,6 @@
     "sessionUrl": false
   },
   "cleanupPeriodDays": 3650,
-  "remoteControlAtStartup": true,
   "enabledPlugins": {
     "skill-creator@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,

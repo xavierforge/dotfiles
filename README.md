@@ -210,8 +210,6 @@ What else is in it:
 
 - `cleanupPeriodDays: 3650`: keep session transcripts (and `/resume` history)
   for ten years instead of the default 30 days.
-- `remoteControlAtStartup: true`: every interactive session connects to Remote
-  Control on start, so it can be picked up from another device.
 - `enabledPlugins` + `extraKnownMarketplaces`: skill-creator, rust-analyzer-lsp,
   codex and mattpocock-skills, plus the `openai-codex` marketplace codex comes
   from.
@@ -219,7 +217,7 @@ What else is in it:
   bypass-permissions confirmation, dark theme, push notifications to the phone.
 
 Deliberately left out as machine-specific: `model`, `modelSettings` (effort per
-model), the coralline `statusLine`, and the `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS`
+model), `remoteControlAtStartup`, the coralline `statusLine`, and the `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS`
 env var that `retrovis-mod` needs.
 
 This whole section is personal, so it is opt-in: `./install.sh --claude` (or

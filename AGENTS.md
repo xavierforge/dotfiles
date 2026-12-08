@@ -4,7 +4,7 @@ For any agent asked to install, sync, or change these dotfiles. The repo is publ
 
 ## Setup runbook
 
-1. Ask whether they want the author's personal Claude Code setup. It is off unless `--claude` (or `DOTFILES_CLAUDE=yes`) is passed or `~/.claude/CLAUDE.md` already links here. It links `claude/CLAUDE.md` over `~/.claude/CLAUDE.md` (a real file is backed up), clones the author's skills repo and links its skills and agents (`Explore` overrides the built-in), and merges `claude/settings.json`, which skips the bypass-permissions prompt, connects Remote Control at startup, turns off commit attribution, and enables third-party plugins. Never pass `--claude` without a clear yes; someone else will usually want to fork, or trim `claude/` first.
+1. Ask whether they want the author's personal Claude Code setup. It is off unless `--claude` (or `DOTFILES_CLAUDE=yes`) is passed or `~/.claude/CLAUDE.md` already links here. It links `claude/CLAUDE.md` over `~/.claude/CLAUDE.md` (a real file is backed up), clones the author's skills repo and links its skills and agents (`Explore` overrides the built-in), and merges `claude/settings.json`, which skips the bypass-permissions prompt, turns off commit attribution, and enables third-party plugins. Never pass `--claude` without a clear yes; someone else will usually want to fork, or trim `claude/` first.
 2. With `--claude`, preview the settings merge and show the differences:
    `diff <(jq -S . ~/.claude/settings.json) <(jq -sS '.[0] * .[1]' ~/.claude/settings.json claude/settings.json)`
    That covers the baseline only. Hooks come from `claude/herdr/hooks.json` and `claude/herdr-app/hooks.json`: each entry is added when missing if that toggle is picked, and removed if it is not; the user's own hook entries are never touched.
@@ -32,7 +32,7 @@ Never fill these in from this repo, git history, another machine, or a guess. As
 
 Not detectable, so always mention:
 
-- The coralline status line, `model`, `modelSettings` and `env` are per machine and not in this repo.
+- The coralline status line, `model`, `modelSettings`, `remoteControlAtStartup` and `env` are per machine and not in this repo.
 - Plugins listed in `enabledPlugins` may still need `claude plugin install <name>`.
 - `.bak-<timestamp>` files and `~/.claude/replaced` are the user's to delete once the setup looks right.
 - Keys removed from `claude/settings.json` are not removed from machines that already merged them.
