@@ -375,10 +375,10 @@ input devices; the `[ydotool]` reminder gives the command
   its first one; it opens a new space only when the machine has none.
   Edit the `BINDINGS` table at the top of `main.js` to change them; the
   popup's hints are built from it.
-- `mods/space-toggle/`: ``Alt + ` `` on Linux goes back to the space shown
-  before this one, like `Alt + Tab`; press it again to return. The mod lives
-  in a hidden kept window, so turn it on once per layout from the command
-  palette ("Space toggle: on / off").
+- `mods/space-toggle/`: ``Alt + ` `` (``Option + ` `` on macOS) goes back to
+  the space shown before this one, like `Alt + Tab`; press it again to
+  return. The mod lives in a hidden kept window, so turn it on once per
+  layout from the command palette ("Space toggle: on / off").
 - `layouts/glass.json`: an optional copy of the default layout with an 80%
   opaque background. The app keeps starting on its own layout; switch to this
   one with `Ctrl + Shift + L` on Linux and `Cmd + Shift + L` on macOS. Its

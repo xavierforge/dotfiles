@@ -327,8 +327,8 @@ OSC 52 provider：複製的內容會以終端機跳脫序列送出，而不是�
   某台機器：回到上次離開時的 space，沒有的話就到它的第一個 space；那台機器一個 space
   都沒有時才開新的。要改鍵位就編輯 `main.js` 最上面的 `BINDINGS` 表，提示列也是從
   這張表產生的。
-- `mods/space-toggle/`：在 Linux 按 ``Alt + ` `` 回到上一個顯示的 space，像
-  `Alt + Tab` 一樣，再按一次就切回來。這個 mod 住在一個隱藏的常駐視窗裡，所以每個
+- `mods/space-toggle/`：按 ``Alt + ` ``（macOS 是 ``Option + ` ``）回到上一個顯示的
+  space，像 `Alt + Tab` 一樣，再按一次就切回來。這個 mod 住在一個隱藏的常駐視窗裡，所以每個
   版面都要從指令面板（"Space toggle: on / off"）開一次。
 - `layouts/glass.json`：選用的版面，是預設版面的複本，背景 80% 不透明。App 照樣用
   自己的版面啟動；要用這個版面，在 Linux 按 `Ctrl + Shift + L`、在 macOS 按
