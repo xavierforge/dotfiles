@@ -643,7 +643,8 @@ fi
 # into every mod folder). Create the real directories first so stow links
 # file by file instead of folding a whole directory into this repo.
 if [ "$USE_HERDR_APP" = yes ]; then
-  mkdir -p "$HOME/.config/herdr-app/layouts" "$HOME/.config/herdr-app/mods/prefix"
+  mkdir -p "$HOME/.config/herdr-app/layouts" "$HOME/.config/herdr-app/mods/prefix" \
+    "$HOME/.config/herdr-app/mods/space-toggle"
 fi
 
 # 先用「模擬模式」找出會被卡住的既有真實檔案，自動備份後再實際連結。

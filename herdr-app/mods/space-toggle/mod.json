@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Space toggle",
+  "overlay": { "kind": "window", "frame": "none", "key": "space-toggle", "keep": true, "at": { "x": 0, "y": 0 } },
+  "palette": [
+    { "title": "Space toggle: back to previous space", "command": "space-toggle.back", "words": "alt tab last recent previous space switch" },
+    { "title": "Space toggle: on / off", "command": "mod.open", "args": { "name": "space-toggle" }, "words": "alt tab last recent previous space history" }
+  ]
+}
