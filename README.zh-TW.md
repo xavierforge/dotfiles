@@ -186,7 +186,7 @@ repo 有的鍵以 repo 為準，本機才有的鍵（`model`、`modelSettings`�
 - `cleanupPeriodDays: 3650`：session 逐字稿（也就是 `/resume` 能回溯的範圍）保留
   十年，而不是預設的 30 天。
 - `enabledPlugins` + `extraKnownMarketplaces`：skill-creator、rust-analyzer-lsp、
-  codex、mattpocock-skills 四個外掛，加上 codex 所屬的 `openai-codex` marketplace。
+  codex 三個外掛，加上 codex 所屬的 `openai-codex` marketplace。
 - `skipDangerousModePermissionPrompt`、`theme`、`agentPushNotifEnabled`：跳過
   bypass permissions 的確認框、深色主題、推播通知到手機。
 

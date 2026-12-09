@@ -210,8 +210,8 @@ What else is in it:
 
 - `cleanupPeriodDays: 3650`: keep session transcripts (and `/resume` history)
   for ten years instead of the default 30 days.
-- `enabledPlugins` + `extraKnownMarketplaces`: skill-creator, rust-analyzer-lsp,
-  codex and mattpocock-skills, plus the `openai-codex` marketplace codex comes
+- `enabledPlugins` + `extraKnownMarketplaces`: skill-creator, rust-analyzer-lsp
+  and codex, plus the `openai-codex` marketplace codex comes
   from.
 - `skipDangerousModePermissionPrompt`, `theme`, `agentPushNotifEnabled`: skip the
   bypass-permissions confirmation, dark theme, push notifications to the phone.
