@@ -46,6 +46,7 @@
     "ctrl-shift-pageup": "space.prev",
     "alt-down": "space.next",
     "alt-up": "space.prev",
+    "alt-`": "space-toggle.back",
     "ctrl-?": "app.help",
     "ctrl-shift-/": "app.help",
     "ctrl-shift-?": "app.help",
