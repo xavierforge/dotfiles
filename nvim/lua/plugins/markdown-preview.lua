@@ -1,8 +1,14 @@
--- 只在 ssh 遠端 session 套用：本機 nvim 維持 plugin 預設（隨機 port、直接開瀏覽器）。
--- Only applies inside an ssh session; local nvim keeps the plugin defaults (random port, open browser directly).
+-- 安裝 app/ 的 node 依賴（缺了會報 Cannot find module tslib）；機器上沒有 yarn，所以用 npm。
+-- LazyVim 預設的 build 是下載預先編好的執行檔，但沒有 linux arm64 版，所以每台都改用 npm。
+-- Install the node deps in app/ (without them: Cannot find module tslib); no yarn here, so npm.
+-- LazyVim's default build downloads a prebuilt binary, which has no linux arm64 release, so every machine uses npm.
+local build = "cd app && npm install --no-audit --no-fund"
+
+-- 以下的 port 與瀏覽器設定只在 ssh 遠端 session 套用：本機 nvim 維持 plugin 預設（隨機 port、直接開瀏覽器）。
+-- The port and browser settings below only apply inside an ssh session; local nvim keeps the plugin defaults (random port, open browser directly).
 -- 本機的 127.0.0.1:<port> 是 ssh 隧道入口，本機 nvim 若也綁同一個 port 會 EADDRINUSE，故本機不走這段。
 if not (vim.env.SSH_CONNECTION or vim.env.SSH_TTY) then
-  return {}
+  return { "iamcco/markdown-preview.nvim", build = build }
 end
 
 -- port 可用環境變數 MKDP_PORT 覆寫（預設 8765），需與本機 `ssh -L <port>:127.0.0.1:<port>` 一致
@@ -11,8 +17,7 @@ local url_file = vim.fn.expand("~/.cache/mkdp-url")
 
 return {
   "iamcco/markdown-preview.nvim",
-  -- 安裝 app/ 的 node 依賴（缺了會報 Cannot find module tslib）；機器上沒有 yarn，所以用 npm
-  build = "cd app && npm install --no-audit --no-fund",
+  build = build,
   init = function()
     -- 固定 port，綁 127.0.0.1（不對外），透過 ssh 隧道在本機瀏覽器開啟
     vim.g.mkdp_port = port
