@@ -24,4 +24,4 @@
 - Route by role, not by model name: each role's description says what it takes, and model names live only in the role files. Never pass a model parameter to a named role; to change tiers, change roles.
 - At most two implementation attempts per task, one per tier (`too-te`, then `sai-hu`), then back to the user. Escalate only for judgment failures; missing context means supplying context or settling the spec. Role agents never delegate further.
 - Verification and review go to `kiam-tsa` or follow the skill's own model spec; cost defaults never downgrade them.
-- The orchestrator does single-point judgment only (architecture calls, final review); queries, writing, and mechanical work go down to a role. Dispatch general-purpose only when no named role fits, always with an explicit model.
+- The orchestrator does single-point judgment only (architecture calls, final review); queries, writing, and mechanical work go down to a role. Where the harness has a generic agent (general-purpose), dispatch it only when no named role fits, always with an explicit model.
