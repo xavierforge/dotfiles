@@ -30,10 +30,11 @@
 
 Route by role, not by model name. Model names live only in each role's frontmatter; never override them with a model parameter when dispatching. To change tiers, change roles.
 
-- `Explore`: read-only lookups anywhere - files, symbols, and sweeps in the repo; registries, external docs, past session logs, and dotfiles outside it.
-- `too-te`: mechanical, fully-specified work (pattern edits, tests and docs that copy existing conventions, bulk edits, test runs, data extraction). Complete spec in one shot; it makes no design decisions.
-- `sai-hu`: judgment-heavy implementation - ambiguous spec, costly errors, or a too-te stalled twice on the same task.
-- Escalate one tier at a time, and only for judgment failures; missing context means supplying context, not escalating. Role agents are leaf agents: they never delegate further.
-- Review and judge gates (adversarial review, final code review) follow their own model spec; fan-out cost defaults never downgrade them.
+- `Explore`: local read-only lookups - files, symbols, and sweeps in the repo; past session logs and dotfiles outside it. It has no web or shell tools.
+- `too-te`: default implementer - one task from a complete brief; it makes local implementation choices freely and reports them. Also mechanical runs: bulk edits, test runs, data extraction, web lookups, cloning, small experiments.
+- `sai-hu`: the second attempt after one failed too-te attempt (give it the first report and the failure evidence), integration across tasks, diagnosis of failures, and the first choice for migrations or concurrent state.
+- `kiam-tsa`: independent verification and review - judges work against its spec from evidence it opens itself; never edits source.
+- At most two implementation attempts per task, one per tier, then back to the user. Escalate only for judgment failures; missing context means supplying context or settling the spec, not escalating. Role agents are leaf agents: they never delegate further.
+- Review and judge gates (verification, adversarial review, final code review) go to `kiam-tsa` or follow their own model spec; fan-out cost defaults never downgrade them.
 - The generic general-purpose agent inherits the main session's model; dispatch it only when no named role fits, and always pass an explicit model when you do. Fully-specified extraction and stats jobs go to too-te, not general-purpose.
 - The orchestrator itself does single-point judgment only (architecture calls, final review); queries, writing, and mechanical audits always go down to a role.
