@@ -224,7 +224,7 @@ This whole section is personal, so it is opt-in: `./install.sh --claude` (or
 `DOTFILES_CLAUDE=yes`). Once `~/.claude/CLAUDE.md` links into this repo, plain
 re-runs keep it on; `--no-claude` skips it for one run.
 
-`claude/CLAUDE.md` (the global rules) is symlinked to `~/.claude/CLAUDE.md`. The
+`agents/AGENTS.md` (the global rules, with `agents/upstream.md` beside it) is symlinked to `~/.claude/CLAUDE.md`; `claude/CLAUDE.md` is only a link to it, so machines still linked to the old path keep working until the next `./install.sh`. The
 skills and agent roles come from [xavierforge/skills](https://github.com/xavierforge/skills):
 `install.sh` clones it to `~/playground/skills` (override with
 `DOTFILES_SKILLS_DIR`), fast-forwards it when it is a clean `main`, and links each

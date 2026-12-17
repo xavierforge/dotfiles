@@ -197,7 +197,7 @@ repo 有的鍵以 repo 為準，本機才有的鍵（`model`、`modelSettings`�
 `DOTFILES_CLAUDE=yes`）。`~/.claude/CLAUDE.md` 已經連到這個 repo 的機器，之後直接重跑就會
 沿用；`--no-claude` 則是這次跳過。
 
-`claude/CLAUDE.md`（全域規則）會連結到 `~/.claude/CLAUDE.md`。skills 與 agent 角色來自
+`agents/AGENTS.md`（全域規則，旁邊是 `agents/upstream.md`）會連結到 `~/.claude/CLAUDE.md`；`claude/CLAUDE.md` 只是指向它的連結，讓還連著舊路徑的機器在下次跑 `./install.sh` 前照常運作。skills 與 agent 角色來自
 [xavierforge/skills](https://github.com/xavierforge/skills)：`install.sh` 會 clone 到
 `~/playground/skills`（可用 `DOTFILES_SKILLS_DIR` 改），在乾淨的 `main` 上才快轉更新，
 再把每個 skill 連到 `~/.claude/skills`、每個角色連到 `~/.claude/agents`。擋路的真實檔案

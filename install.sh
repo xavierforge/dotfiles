@@ -231,8 +231,10 @@ MUX_FLAGS=""
 # yes = 直接裝，no = 完全不裝，ask = 互動時才問（非互動等於 no）
 # yes = install without asking, no = never install, ask = prompt when interactive
 INSTALL_DEPS="${DOTFILES_INSTALL_DEPS:-ask}"
-# Claude Code 的個人設定：空的 = 沿用現況（CLAUDE.md 已連到這個 repo 就繼續）
-# Personal Claude Code setup: empty = keep what is there (on once CLAUDE.md links here)
+# Claude Code 的個人設定：空的 = 沿用現況（~/.claude/CLAUDE.md 已連到這個 repo 就繼續，
+# 舊的 claude/CLAUDE.md 或新的 agents/AGENTS.md 都算）
+# Personal Claude Code setup: empty = keep what is there (on once ~/.claude/CLAUDE.md
+# links here, to the old claude/CLAUDE.md or the new agents/AGENTS.md alike)
 CLAUDE_SETUP="${DOTFILES_CLAUDE:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -980,9 +982,12 @@ fi
 }
 
 # ---------- 7. Claude Code 指示、skills 與 agents / Claude Code instructions, skills, agents ----------
-# CLAUDE.md 沒有機器專屬的內容，直接連結。自寫的 skills 與 agent 角色在另一個 repo
+# 全域規則 agents/AGENTS.md 沒有機器專屬的內容，直接連成 ~/.claude/CLAUDE.md
+# （repo 裡的 claude/CLAUDE.md 只是指向它的相容連結）。自寫的 skills 與 agent 角色在另一個 repo
 # （xavierforge/skills），這裡負責 clone、更新與連結，所以新機器跑完 install.sh 就齊了。
-# CLAUDE.md holds nothing machine-specific, so it is a plain symlink. The personal
+# The global rules, agents/AGENTS.md, hold nothing machine-specific, so they are a
+# plain symlink at ~/.claude/CLAUDE.md (claude/CLAUDE.md in the repo is only a
+# compatibility link to them for machines not yet re-linked). The personal
 # skills and agent roles live in their own repo (xavierforge/skills); clone, update
 # and link it here so one install.sh run sets up a new machine completely.
 SKILLS_REPO="https://github.com/xavierforge/skills.git"
@@ -1041,7 +1046,7 @@ prune_dead_links() {
 link_claude_files() {
 step "Linking Claude Code instructions, skills and agents"
 mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents"
-link_file "$DOTFILES/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+link_file "$DOTFILES/agents/AGENTS.md" "$HOME/.claude/CLAUDE.md"
 ok "~/.claude/CLAUDE.md linked"
 
 if [ ! -e "$SKILLS_DIR" ]; then
