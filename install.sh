@@ -97,8 +97,9 @@ Options:
   --install-deps      Install missing tools without asking (uses sudo).
   --no-install-deps   Never install anything, only report what is missing.
   --claude            Also apply the author's Claude Code setup: settings baseline,
-                      global CLAUDE.md, skills and agents. Personal, so off unless
-                      asked for or already linked.
+                      global rules (agents/AGENTS.md, linked for Claude Code and,
+                      when installed, Codex), skills and agents. Personal, so off
+                      unless asked for or already linked.
   --no-claude         Skip it for this run; nothing already applied is undone.
   -h, --help          Show this help.
 
@@ -1043,11 +1044,27 @@ prune_dead_links() {
   done
 }
 
+# 有 ~/.codex 或 codex 指令就當作這台機器用 Codex。
+# Treat the machine as a Codex one when ~/.codex exists or codex is on PATH.
+CODEX_RULES="$HOME/.codex/AGENTS.md"
+has_codex() {
+  [ -d "$HOME/.codex" ] || command -v codex >/dev/null 2>&1
+}
+
 link_claude_files() {
 step "Linking Claude Code instructions, skills and agents"
 mkdir -p "$HOME/.claude/skills" "$HOME/.claude/agents"
 link_file "$DOTFILES/agents/AGENTS.md" "$HOME/.claude/CLAUDE.md"
 ok "~/.claude/CLAUDE.md linked"
+# Codex 讀同一份全域規則。只換掉 ~/.codex/AGENTS.md 本身：Omarchy 讓它指向共用的
+# ~/.agents/AGENTS.md，那份與其他工具的連結都不動；換掉時 link_file 會印出原本的目標。
+# Codex reads the same global rules. Only ~/.codex/AGENTS.md itself is replaced:
+# Omarchy points it at the shared ~/.agents/AGENTS.md, which stays untouched along
+# with the other harnesses' links; link_file prints the old target when replacing.
+if has_codex; then
+  link_file "$DOTFILES/agents/AGENTS.md" "$CODEX_RULES"
+  ok "~/.codex/AGENTS.md linked"
+fi
 
 if [ ! -e "$SKILLS_DIR" ]; then
   mkdir -p "$(dirname "$SKILLS_DIR")"
@@ -1271,6 +1288,13 @@ check_user_setup() {
 
   if [ "$CLAUDE_SETUP" = yes ] && [ "$USE_HERDR" = yes ] && [ ! -e "$HOME/.claude/hooks/herdr-agent-state.sh" ]; then
     remind "[herdr] herdr integration install claude (the SessionStart hook needs it)"
+  fi
+  # Omarchy 更新可能把 ~/.codex/AGENTS.md 改回它自己的連結；只提醒，不中斷。
+  # An Omarchy update may restore its own ~/.codex/AGENTS.md link; warn, never fail.
+  if links_into_dotfiles "$HOME/.claude/CLAUDE.md" && has_codex \
+     && { [ -e "$CODEX_RULES" ] || [ -L "$CODEX_RULES" ]; } \
+     && [ "$(readlink "$CODEX_RULES" 2>/dev/null || true)" != "$DOTFILES/agents/AGENTS.md" ]; then
+    warn "~/.codex/AGENTS.md does not link to agents/AGENTS.md; re-run ./install.sh --claude"
   fi
   if [ "$USE_HERDR_APP" = yes ] && [ "$CLAUDE_SETUP" = no ] && ! links_into_dotfiles "$RESTORE_HOOK"; then
     remind "[herdr-app] Claude session restore (resume Claude after a reboot) needs the Claude setup: ./install.sh --claude"

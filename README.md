@@ -224,7 +224,7 @@ This whole section is personal, so it is opt-in: `./install.sh --claude` (or
 `DOTFILES_CLAUDE=yes`). Once `~/.claude/CLAUDE.md` links into this repo, plain
 re-runs keep it on; `--no-claude` skips it for one run.
 
-`agents/AGENTS.md` (the global rules, with `agents/upstream.md` beside it) is symlinked to `~/.claude/CLAUDE.md`; `claude/CLAUDE.md` is only a link to it, so machines still linked to the old path keep working until the next `./install.sh`. The
+`agents/AGENTS.md` (the global rules, with `agents/upstream.md` beside it) is symlinked to `~/.claude/CLAUDE.md`; `claude/CLAUDE.md` is only a link to it, so machines still linked to the old path keep working until the next `./install.sh`. When Codex is installed (`~/.codex` exists or `codex` is on PATH), the same file is linked to `~/.codex/AGENTS.md`; on Omarchy that replaces only its link to the shared `~/.agents/AGENTS.md` stub (the old target is printed, the stub and other tools' links stay), and a later run warns if an Omarchy update put that link back. The
 skills and agent roles come from [xavierforge/skills](https://github.com/xavierforge/skills):
 `install.sh` clones it to `~/playground/skills` (override with
 `DOTFILES_SKILLS_DIR`), fast-forwards it when it is a clean `main`, and links each
