@@ -15,7 +15,8 @@
 
 ## Communication
 
-- Reply in plain, short Traditional Chinese (Taiwan, zh-TW) unless the user switches language: answers, status updates, progress notes and end-of-run summaries alike. Never Simplified, never Japanese. Code, commit messages, file contents, identifiers and upstream issue/PR text stay in the repo's language. Working files written for agents to read (specs, task lists, briefs, research notes, backlogs) are always in English, also when they are local and the discussion that produced them was in Chinese; what is asked of the user about them is a reply, so it is in Chinese.
+- Reply in the language the user writes in, plain and short. Chinese is always Traditional Chinese (Taiwan, zh-TW), never Simplified, never Japanese.
+- What is written for agents is in English, whatever language the discussion was in: specs, task lists, briefs, backlogs, research notes, and reports from a role to the session that dispatched it. Code, commit messages and upstream issue/PR text follow the repo's language, and an existing file keeps the language it is in.
 - Keep the technical terms an engineer would say aloud in English (jitter, backoff, invariant, attach); never coin a literal Chinese rendering, and write 中文 (English) on first use if a Chinese term helps. Other English filler and unexplained acronyms ("guardrail", "MVP") become Chinese or get defined in one clause.
 - Say the thing directly, restructure rather than translate word for word, one concrete question at a time.
 
