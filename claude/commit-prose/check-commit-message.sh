@@ -47,26 +47,34 @@ wrapped() {
     END { flush(); if (mode == "count") print bodies + 0, wraps + 0 }'
 }
 
+[ "$(git config --get hooks.commitProse 2>/dev/null)" = skip ] && exit 0
+
+# En and em dashes in the subject or body: the global rule restructures them away.
+dash="$(git log -1 --format=%B | LC_ALL=C grep -n -e $'\xe2\x80\x93' -e $'\xe2\x80\x94' | head -3 | sed 's/^/  /')"
+
 bad="$(git log -1 --format='%x01%n%b' | wrapped lines)"
-[ -n "$bad" ] || exit 0
 
 # Wrapping at 72 columns is the older git convention and many projects keep it.
-# `git config hooks.commitProse skip` silences this check for a repository and
-# `check` forces it. With neither, the repository's own history decides: when
-# most recent commits with a body are wrapped, that is the project's style.
-case "$(git config --get hooks.commitProse 2>/dev/null)" in
-  skip) exit 0 ;;
-  check) ;;
-  *)
-    if git rev-parse -q --verify HEAD~1 >/dev/null 2>&1; then
-      read -r bodies wraps <<<"$(git log -50 --no-merges --format='%x01%n%b' HEAD~1 | wrapped count)"
-      [ "${bodies:-0}" -ge 5 ] && [ $((wraps * 2)) -gt "$bodies" ] && exit 0
-    fi ;;
-esac
+# `git config hooks.commitProse skip` silences this hook for a repository and
+# `check` forces the wrap check. With neither, the repository's own history
+# decides: when most recent commits with a body are wrapped, that is its style.
+if [ -n "$bad" ] && [ "$(git config --get hooks.commitProse 2>/dev/null)" != check ] \
+   && git rev-parse -q --verify HEAD~1 >/dev/null 2>&1; then
+  read -r bodies wraps <<<"$(git log -50 --no-merges --format='%x01%n%b' HEAD~1 | wrapped count)"
+  [ "${bodies:-0}" -ge 5 ] && [ $((wraps * 2)) -gt "$bodies" ] && bad=""
+fi
+[ -n "$bad$dash" ] || exit 0
 
 {
-  echo "The message body of the commit just made ($(git log -1 --format=%h)) is hard-wrapped: these lines break in the middle of a sentence."
-  echo "$bad"
-  echo "This repository's history writes each paragraph and each list item as one line. If this commit is not pushed, fix it now with git commit --amend; if it is pushed, leave it and write the next ones that way."
+  echo "The message of the commit just made ($(git log -1 --format=%h)) breaks a prose rule."
+  if [ -n "$bad" ]; then
+    echo "Hard-wrapped body, these lines break in the middle of a sentence (this repository's history writes each paragraph and each list item as one line):"
+    echo "$bad"
+  fi
+  if [ -n "$dash" ]; then
+    echo "En or em dash, restructure with a comma, parentheses or a colon:"
+    echo "$dash"
+  fi
+  echo "If this commit is not pushed, fix it now with git commit --amend; if it is pushed, leave it and write the next ones that way."
 } >&2
 exit 2
