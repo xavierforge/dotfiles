@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(gh pr merge *)",
+      "Bash(gh pr ready *)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)"
+    ],
+    "deny": [
+      "Read(//**/.env)",
+      "Read(//**/.env.local)"
+    ]
+  }
+}

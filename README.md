@@ -251,6 +251,13 @@ picked, removed if it is not, and your own entries are never touched.
   whose recent commits are mostly wrapped keeps that style and is left alone;
   `git config hooks.commitProse skip` or `check` overrides this. The script,
   `check-commit-message.sh`, is linked to `~/.claude/hooks/` and needs `jq`.
+  It also reports an en or em dash in the message.
+
+Permission rules are arrays as well, so they are kept in
+`claude/permissions.json` and added one by one when missing, never removed:
+a prompt before `gh pr merge`, `gh pr ready` and a forced `git push`, and no
+reading of `.env` files. A push written another way (`git -C . push`) or a
+`cat .env` in the shell is not matched; these rules are a floor, not a wall.
 
 > Older versions put the herdr hook in the baseline, so every machine merged
 > it. On a machine without herdr, the next `--claude` run removes it. Paths

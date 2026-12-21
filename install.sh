@@ -939,6 +939,17 @@ CLAUDE_HOOKS_FILTER='
       else . end;
   reduce $frags[] as $f (.; apply($f))'
 
+# 權限規則也是陣列，放在 claude/permissions.json，合併後逐條補上還沒有的，本機自己的
+# 規則與順序原樣保留，不刪任何一條。
+# Permission rules are arrays too. They live in claude/permissions.json and are
+# added rule by rule after the merge when missing; the machine's own rules and
+# their order are kept, and none is ever removed.
+CLAUDE_PERMS="$DOTFILES/claude/permissions.json"
+CLAUDE_PERMS_FILTER='
+  reduce ($perms[0].permissions | to_entries[]) as $e (.;
+    (.permissions[$e.key] // []) as $have
+    | .permissions[$e.key] = $have + ($e.value - $have))'
+
 merge_claude_settings() {
 local name wants_hooks=no
 step "Merging Claude Code settings"
@@ -963,7 +974,8 @@ if ! command -v jq >/dev/null 2>&1; then
   fi
 elif [ ! -e "$CLAUDE_SETTINGS" ]; then
   mkdir -p "$HOME/.claude"
-  jq --argjson frags "$(claude_hook_frags)" "$CLAUDE_HOOKS_FILTER" "$CLAUDE_BASELINE" >"$CLAUDE_SETTINGS"
+  jq --argjson frags "$(claude_hook_frags)" "$CLAUDE_HOOKS_FILTER" "$CLAUDE_BASELINE" \
+    | jq --slurpfile perms "$CLAUDE_PERMS" "$CLAUDE_PERMS_FILTER" >"$CLAUDE_SETTINGS"
   chmod 600 "$CLAUDE_SETTINGS"
   ok "Created ~/.claude/settings.json from claude/settings.json and the hooks"
 elif ! current="$(jq -c . "$CLAUDE_SETTINGS" 2>&1)"; then
@@ -971,7 +983,8 @@ elif ! current="$(jq -c . "$CLAUDE_SETTINGS" 2>&1)"; then
   dim "$current"
 else
   merged="$(jq -s '.[0] * .[1]' "$CLAUDE_SETTINGS" "$CLAUDE_BASELINE" \
-            | jq --argjson frags "$(claude_hook_frags)" "$CLAUDE_HOOKS_FILTER")"
+            | jq --argjson frags "$(claude_hook_frags)" "$CLAUDE_HOOKS_FILTER" \
+            | jq --slurpfile perms "$CLAUDE_PERMS" "$CLAUDE_PERMS_FILTER")"
   if [ "$(printf '%s' "$merged" | jq -c .)" = "$current" ]; then
     ok "~/.claude/settings.json already has every key from claude/settings.json"
   else

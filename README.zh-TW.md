@@ -218,7 +218,12 @@ hook 不放在 `claude/settings.json` 裡。合併用的是 `jq` 的遞迴物件
   之後讀剛寫下的訊息，內文如果在固定寬度被折行（hard-wrap），就要 agent amend。近期
   commit 多數本來就折行的 repo 視為採用那種寫法，不檢查；可用
   `git config hooks.commitProse skip` 或 `check` 手動指定。腳本
-  `check-commit-message.sh` 連到 `~/.claude/hooks/`，需要 `jq`。
+  `check-commit-message.sh` 連到 `~/.claude/hooks/`，需要 `jq`。訊息裡有破折號也會提醒。
+
+權限規則同樣是陣列，所以放在 `claude/permissions.json`，缺的才逐條補上，不會刪除：
+`gh pr merge`、`gh pr ready`、強制 `git push` 之前先詢問，以及不讀 `.env`。換一種
+寫法的 push（`git -C . push`）或在 shell 裡 `cat .env` 不會被比對到；這些規則是底線，
+不是牆。
 
 > 舊版把 herdr 的 hook 放在 baseline 裡，所以每台機器都合併進去了。沒選 herdr 的機器
 > 下次跑 `--claude` 時會把它移除。這些檔案裡的路徑都用 `$HOME`，macOS 和 Linux 共用。
