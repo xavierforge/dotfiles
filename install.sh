@@ -898,7 +898,7 @@ fi
 # not there yet (matched by command), remove drops only entries whose every
 # hook belongs to that fragment, keep does nothing. The user's own entries
 # (including any that mix one of our commands with theirs) are always kept.
-CLAUDE_HOOK_FRAGMENTS="herdr herdr-app"
+CLAUDE_HOOK_FRAGMENTS="herdr herdr-app commit-prose"
 
 # $1 = 片段名稱 / fragment name. herdr-app 的模式見 7b 的 RESTORE_HOOKS。
 # herdr-app's mode is RESTORE_HOOKS, see 7b.
@@ -906,6 +906,7 @@ hook_mode() {
   case "$1" in
     herdr)     if [ "$USE_HERDR" = yes ]; then echo add; else echo remove; fi ;;
     herdr-app) echo "$RESTORE_HOOKS" ;;
+    commit-prose) echo add ;;
   esac
 }
 
@@ -1218,6 +1219,9 @@ remove_session_restore() {
 if [ "$CLAUDE_SETUP" = yes ]; then
   merge_claude_settings
   link_claude_files
+  # commit 訊息檢查的 hook 腳本 / the commit message check the commit-prose hook runs
+  mkdir -p "$HOME/.claude/hooks"
+  link_file "$DOTFILES/claude/commit-prose/check-commit-message.sh" "$HOME/.claude/hooks/check-commit-message.sh"
   case "$RESTORE_HOOKS" in
     add)    install_session_restore ;;
     remove) remove_session_restore ;;

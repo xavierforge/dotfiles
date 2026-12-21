@@ -214,6 +214,11 @@ hook 不放在 `claude/settings.json` 裡。合併用的是 `jq` 的遞迴物件
   會失敗，但無害（執行結束時會提醒）。
 - `claude/herdr-app/hooks.json`，選了桌面版時：[session restore](#claude-session-restore)
   的 hook。
+- `claude/commit-prose/hooks.json`，一律加入：Bash 的 `PostToolUse` hook。`git commit`
+  之後讀剛寫下的訊息，內文如果在固定寬度被折行（hard-wrap），就要 agent amend。近期
+  commit 多數本來就折行的 repo 視為採用那種寫法，不檢查；可用
+  `git config hooks.commitProse skip` 或 `check` 手動指定。腳本
+  `check-commit-message.sh` 連到 `~/.claude/hooks/`，需要 `jq`。
 
 > 舊版把 herdr 的 hook 放在 baseline 裡，所以每台機器都合併進去了。沒選 herdr 的機器
 > 下次跑 `--claude` 時會把它移除。這些檔案裡的路徑都用 `$HOME`，macOS 和 Linux 共用。

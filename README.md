@@ -245,6 +245,12 @@ picked, removed if it is not, and your own entries are never touched.
   exists the hook fails harmlessly at startup (the run reminds you).
 - `claude/herdr-app/hooks.json`, with the desktop app picked: the
   [session restore](#claude-session-restore) hooks.
+- `claude/commit-prose/hooks.json`, always: a `PostToolUse` hook on Bash. After
+  a `git commit` it reads the message just written and, when the body is
+  hard-wrapped at a column width, tells the agent to amend it. A repository
+  whose recent commits are mostly wrapped keeps that style and is left alone;
+  `git config hooks.commitProse skip` or `check` overrides this. The script,
+  `check-commit-message.sh`, is linked to `~/.claude/hooks/` and needs `jq`.
 
 > Older versions put the herdr hook in the baseline, so every machine merged
 > it. On a machine without herdr, the next `--claude` run removes it. Paths
