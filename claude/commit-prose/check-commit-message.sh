@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Claude Code PostToolUse hook for Bash: after a `git commit`, read the message
 # of the commit just made and tell the agent when its body was broken at a
-# column width (the global rule is one line per paragraph or list item).
+# column width (the global rule is one line per paragraph or list item),
+# uses an en or em dash, or has a subject that joins two changes with "and".
 # Exit 2 hands stderr back to the agent; every other path exits 0 in silence.
 command -v jq >/dev/null 2>&1 || exit 0
 input="$(cat)"
@@ -52,6 +53,10 @@ wrapped() {
 # En and em dashes in the subject or body: the global rule restructures them away.
 dash="$(git log -1 --format=%B | LC_ALL=C grep -n -e $'\xe2\x80\x93' -e $'\xe2\x80\x94' | head -3 | sed 's/^/  /')"
 
+# "and" in the subject: the global rule is one decision per commit, and a
+# subject that needs the word usually joins two.
+joined="$(git log -1 --format=%s | grep -iw -e and | head -1 | sed 's/^/  /')"
+
 bad="$(git log -1 --format='%x01%n%b' | wrapped lines)"
 
 # Wrapping at 72 columns is the older git convention and many projects keep it.
@@ -63,7 +68,7 @@ if [ -n "$bad" ] && [ "$(git config --get hooks.commitProse 2>/dev/null)" != che
   read -r bodies wraps <<<"$(git log -50 --no-merges --format='%x01%n%b' HEAD~1 | wrapped count)"
   [ "${bodies:-0}" -ge 5 ] && [ $((wraps * 2)) -gt "$bodies" ] && bad=""
 fi
-[ -n "$bad$dash" ] || exit 0
+[ -n "$bad$dash$joined" ] || exit 0
 
 {
   echo "The message of the commit just made ($(git log -1 --format=%h)) breaks a prose rule."
@@ -74,6 +79,10 @@ fi
   if [ -n "$dash" ]; then
     echo "En or em dash, restructure with a comma, parentheses or a colon:"
     echo "$dash"
+  fi
+  if [ -n "$joined" ]; then
+    echo "Subject contains \"and\": if it joins two changes, split the commit into one per change; if the word is part of a name or of a single change, leave it:"
+    echo "$joined"
   fi
   echo "If this commit is not pushed, fix it now with git commit --amend; if it is pushed, leave it and write the next ones that way."
 } >&2
