@@ -58,6 +58,21 @@ if o.cmd_present("chatgpt") then
   o.rebind("SUPER + SHIFT + A", "ChatGPT", { launch = "chatgpt", focus = "^chatgpt$" })
 end
 
+-- 常用 App：SUPER + CTRL + SHIFT + B / S / C 開 Grok Bot、Slack、Google Chrome，已經
+-- 開著就 focus 過去。Grok Bot 不用 A，因為那是 Omarchy 預設的 Agent。沒裝的 App 不綁。
+-- Frequent apps: SUPER + CTRL + SHIFT + B / S / C opens Grok Bot, Slack and
+-- Google Chrome, or focuses the one already running. Grok Bot is not on A
+-- because that is Omarchy's default Agent key. Missing apps are not bound.
+if o.cmd_present("grok-bot") then
+  o.bind("SUPER + CTRL + SHIFT + B", "Grok Bot", { launch = "grok-bot", focus = "^grok-bot$" })
+end
+if o.cmd_present("slack") then
+  o.bind("SUPER + CTRL + SHIFT + S", "Slack", { launch = "slack", focus = "^[Ss]lack$" })
+end
+if o.cmd_present("google-chrome-stable") then
+  o.bind("SUPER + CTRL + SHIFT + C", "Google Chrome", { launch = "google-chrome-stable", focus = "^[Gg]oogle-chrome$" })
+end
+
 -- 把 Herdr 桌面版標成終端機。Omarchy 的 SUPER + C / V 只對有 terminal 標籤的視窗送
 -- Ctrl+Shift+C / V，其他視窗送 Ctrl+C / V；Herdr 不在 Omarchy 的終端機名單裡，
 -- 不標的話 SUPER + V 貼不上文字，SUPER + C 會變成中斷程式。
